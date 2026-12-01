@@ -1,84 +1,73 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Anton&family=DM+Sans:wght@500;700;800&display=swap">
 <style>
 *{box-sizing:border-box;margin:0}
-:root{--violet:#4d1c91;--deep:#12062b;--gold:#ffc42e;--ink:#12062b;--cream:#fff7ea}
+:root{--violet:#4d1c91;--v2:#7c3aed;--deep:#1b0a3c;--gold:#ffc42e;--ink:#12062b}
 body{background:#222}
 .story{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:"DM Sans",sans-serif}
-.A{white-space:nowrap;font-family:"Anton",sans-serif;text-transform:uppercase;line-height:.98;letter-spacing:.005em}
-.brand{position:absolute;left:70px;top:230px;display:flex;align-items:center;gap:16px;font:800 30px "DM Sans";letter-spacing:.22em;text-transform:uppercase;z-index:5}
-.brand img{width:56px;height:58px}
-.handle{position:absolute;left:70px;right:70px;bottom:296px;display:flex;justify-content:space-between;font:800 30px "DM Sans";z-index:5}
+.M{font-family:"Permanent Marker",cursive;line-height:1.02;white-space:nowrap}
+/* strisce stile "evidenziatore" di Instagram */
+.strip{display:inline-block;font:800 62px/1.15 "DM Sans";padding:12px 30px;border-radius:22px;white-space:nowrap}
+.w{background:#fff;color:var(--ink)}.v{background:var(--violet);color:#fff}.g{background:var(--gold);color:var(--ink)}.k{background:var(--ink);color:#fff}
+.emo{position:absolute;line-height:1;filter:drop-shadow(0 14px 20px rgba(0,0,0,.25));z-index:6}
+.dood{position:absolute;z-index:5;overflow:visible}
+.brand{position:absolute;left:70px;top:216px;display:flex;align-items:center;gap:14px;font:800 30px "DM Sans";letter-spacing:.2em;text-transform:uppercase;z-index:7;background:var(--ink);color:#fff!important;padding:10px 26px 10px 14px;border-radius:99px}
+.brand img{width:54px;height:56px}
+.handle{position:absolute;left:70px;right:70px;bottom:250px;display:flex;justify-content:space-between;font:800 30px "DM Sans";z-index:7}
+.row{position:absolute;left:70px;right:70px;z-index:6}
 
-/* ---------- 1: promessa (viola acceso + cerchio oro come il logo) ---------- */
-#s1{background:var(--violet);color:#fff}
-#s1 .ring{position:absolute;width:1240px;height:1240px;border-radius:50%;border:34px solid rgba(255,196,46,.30);right:-560px;top:360px}
-#s1 .ring2{position:absolute;width:1010px;height:1010px;border-radius:50%;border:4px solid rgba(255,255,255,.22);right:-445px;top:475px}
-#s1 .glow{position:absolute;width:900px;height:900px;border-radius:50%;background:#7c3aed;left:-420px;bottom:-200px;filter:blur(90px);opacity:.8}
-#s1 .brand{color:#fff}
-#s1 .in{position:absolute;left:70px;right:70px;top:380px;z-index:5}
-#s1 .pill{display:inline-block;background:var(--gold);color:var(--ink);font:800 30px "DM Sans";letter-spacing:.12em;text-transform:uppercase;padding:14px 30px;border-radius:99px;margin-bottom:34px}
-#s1 .h .A{font-size:190px}
-#s1 .w{color:#fff}#s1 .o{color:transparent;-webkit-text-stroke:5px #fff}#s1 .g{color:var(--gold);position:relative;line-height:.95}
-#s1 .txt{margin-top:30px;font:500 44px/1.28 "DM Sans";max-width:800px;color:rgba(255,255,255,.95)}
-#s1 .txt b{color:var(--gold);font-weight:800}
-#s1 .stamp{position:absolute;right:0;top:50%;margin-top:-62px;z-index:6;transform:rotate(-8deg);white-space:normal;border:7px solid var(--gold);color:var(--gold);border-radius:22px;padding:18px 30px;font:800 40px/1.1 "DM Sans";letter-spacing:.1em;text-transform:uppercase;text-align:center;background:rgba(18,6,43,.55)}
-#s1 .swipe{position:absolute;left:70px;top:1500px;z-index:6;font:800 44px "DM Sans";color:var(--gold)}
-#s1 .handle{color:rgba(255,255,255,.9)}#s1 .handle b{color:var(--gold)}
+/* ---------- 1: promessa (oro, tutto storto e vivo) ---------- */
+#s1{background:radial-gradient(circle at 80% 18%,#ffd861 0,#ffc42e 55%,#f5a800 100%);color:var(--ink)}
+#s1:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(18,6,43,.10) 3px,transparent 3.5px);background-size:40px 40px}
+#s1 .brand{color:var(--ink)}#s1 .handle{color:var(--ink)}#s1 .handle b{color:var(--violet)}
+#s1 .t1{top:420px;transform:rotate(-3deg);transform-origin:left}
+#s1 .title{top:520px;color:var(--violet);transform:rotate(-2deg);transform-origin:left}
+#s1 .title .M{font-size:170px}
+#s1 .big{display:inline-block;background:var(--violet);color:var(--gold);padding:0 40px 8px;border-radius:34px;transform:rotate(2deg);margin-top:10px;font-size:260px!important}
+#s1 .t2{top:1262px;transform:rotate(1.5deg);transform-origin:left}
+#s1 .t3{top:1398px;transform:rotate(-1.5deg);transform-origin:left}
+#s1 .swipe{position:absolute;right:70px;top:1500px;z-index:6;font:800 38px "DM Sans";background:var(--ink);color:#fff;padding:16px 30px;border-radius:99px;transform:rotate(-3deg)}
 
-/* ---------- 2: box domande (fondo crema, grande spazio per l'adesivo) ---------- */
-#s2{background:var(--cream);color:var(--violet)}
-#s2 .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(77,28,145,.13) 3px,transparent 3.5px);background-size:46px 46px}
-#s2 .band{position:absolute;left:-60px;right:-60px;top:690px;height:170px;background:var(--gold);transform:rotate(-4deg)}
-#s2 .brand{color:var(--violet)}#s2 .brand img{background:var(--violet);border-radius:16px;padding:6px;width:62px;height:62px}
-#s2 .in{position:absolute;left:70px;right:70px;top:340px;z-index:5}
-#s2 .kick{display:inline-block;background:var(--violet);color:#fff;font:800 28px "DM Sans";letter-spacing:.14em;text-transform:uppercase;padding:14px 28px;border-radius:99px}
-#s2 .h{margin-top:22px}#s2 .h .A{font-size:200px;color:var(--violet)}
-#s2 .h .A i{font-style:normal;color:var(--ink);-webkit-text-stroke:0}
-#s2 .chips{position:absolute;left:70px;right:70px;top:885px;display:flex;gap:18px;z-index:5}
-#s2 .chip{flex:1;background:#fff;border:4px solid var(--violet);border-radius:30px;padding:22px 26px;font:800 36px/1.15 "DM Sans";box-shadow:8px 8px 0 var(--violet)}
-#s2 .chip small{display:block;font:700 26px "DM Sans";color:#6b6585;margin-top:6px}
-/* spazio per l'adesivo Domande di Instagram */
-#s2 .slot{position:absolute;left:70px;right:70px;top:1080px;height:360px;z-index:4;border-radius:56px;border:5px dashed var(--violet);background:rgba(124,58,237,.10)}
-#s2 .slot::before,#s2 .slot::after{content:"";position:absolute;width:70px;height:70px;border:12px solid var(--gold)}
-#s2 .slot::before{left:-12px;top:-12px;border-right:0;border-bottom:0;border-top-left-radius:56px}
-#s2 .slot::after{right:-12px;bottom:-12px;border-left:0;border-top:0;border-bottom-right-radius:56px}
-#s2 .slot span{position:absolute;left:50%;transform:translateX(-50%);top:-30px;background:var(--cream);padding:0 22px;font:800 30px "DM Sans";letter-spacing:.12em;text-transform:uppercase;color:var(--violet);white-space:nowrap}
-#s2 .note{position:absolute;left:70px;right:70px;top:1468px;z-index:5;font:700 34px/1.3 "DM Sans";color:var(--ink)}
-#s2 .note b{background:var(--gold);padding:0 10px;border-radius:8px}
-#s2 .handle{color:var(--violet);bottom:262px}#s2 .handle b{color:#b45309}
+/* ---------- 2: box domande (viola, spazio libero in mezzo) ---------- */
+#s2{background:linear-gradient(165deg,#6d28d9 0,#4d1c91 55%,#2b0f57 100%);color:#fff}
+#s2:before{content:"";position:absolute;width:900px;height:900px;border-radius:50%;background:#a855f7;right:-420px;top:430px;filter:blur(130px);opacity:.45}
+#s2 .brand{color:#fff}#s2 .handle{color:rgba(255,255,255,.92)}#s2 .handle b{color:var(--gold)}
+#s2 .t1{top:365px;transform:rotate(-2deg);transform-origin:left}
+#s2 .title{top:470px;transform:rotate(1.5deg);transform-origin:left;color:var(--gold)}
+#s2 .title .M{font-size:180px}
+#s2 .chips{top:905px;display:flex;gap:26px}
+#s2 .chip{font:800 46px/1.1 "DM Sans";padding:22px 30px;border-radius:30px;box-shadow:0 18px 30px -12px rgba(0,0,0,.5)}
+#s2 .c1{background:#fff;color:var(--ink);transform:rotate(-3deg)}#s2 .c2{background:var(--gold);color:var(--ink);transform:rotate(3deg)}
+#s2 .note{top:1520px;transform:rotate(-1.5deg);transform-origin:left}
 </style></head><body>
 
 <section class="story" id="s1" data-name="01-promessa">
-  <div class="glow"></div><div class="ring"></div><div class="ring2"></div>
   <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
-  <div class="in">
-    <span class="pill">Assemblee d’istituto</span>
-    <div class="h"><div class="A w">Le assemblee</div><div class="A o">le scegliete</div><div class="A g" data-max="330">voi.<div class="stamp">Promessa<br>mantenuta ✓</div></div></div>
-    <p class="txt">Ve l’avevamo promesso: <b>niente temi calati dall’alto.</b> Ora tocca a voi dirci chi invitare e di cosa parlare.</p>
-  </div>
-  <div class="swipe">Scorri e rispondi →</div>
-  <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
+  <div class="emo" style="right:60px;top:250px;font-size:190px;transform:rotate(14deg)">🤞</div>
+  <div class="row t1"><span class="strip w">ve l’avevamo promesso 👀</span></div>
+  <div class="row title"><div class="M fit" data-max="170">le assemblee</div><div class="M fit" data-max="170">le fate</div><div class="M big fit" data-max="260">VOI</div></div>
+  <svg class="dood" style="right:90px;top:940px" width="260" height="230" viewBox="0 0 260 230" fill="none" stroke="#12062b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M230 20 C 240 110, 150 150, 50 160"/><path d="M92 112 L44 162 L104 196"/></svg>
+  <div class="row t2"><span class="strip k">scrivici chi vorreste</span></div>
+  <div class="row t3"><span class="strip v">e di cosa parlare 💬</span></div>
+  <div class="swipe">scorri → box domande</div>
+  <div class="handle"><span>@lista.mirai</span><b>il futuro inizia da noi</b></div>
 </section>
 
 <section class="story" id="s2" data-name="02-box-domande">
-  <div class="dots"></div><div class="band"></div>
   <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
-  <div class="in">
-    <span class="kick">Rispondi qui sotto · anche in anonimo</span>
-    <div class="h"><div class="A">Chi?</div><div class="A" style="color:var(--ink)">Di cosa?</div></div>
-  </div>
-  <div class="chips">
-    <div class="chip">👤 Chi vorresti<small>ospite / esperto</small></div>
-    <div class="chip">💬 Di cosa<small>tema o argomento</small></div>
-  </div>
-  <div class="slot"><span>↓ metti qui il box domande ↓</span></div>
-  <div class="note">Valgono idee <b>realizzabili</b>: ospiti raggiungibili e temi concreti. Niente Obama, eh 😅</div>
-  <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
+  <div class="emo" style="right:70px;top:260px;font-size:170px;transform:rotate(-12deg)">🎤</div>
+  <div class="emo" style="left:40px;top:1380px;font-size:120px;transform:rotate(-18deg);opacity:.95">✨</div>
+  <div class="emo" style="right:60px;top:1140px;font-size:110px;transform:rotate(16deg);opacity:.95">🎓</div>
+  <div class="row t1"><span class="strip w">ok, ora tocca a voi 👇</span></div>
+  <div class="row title"><div class="M fit" data-max="180">chi?</div><div class="M fit" data-max="180">di cosa?</div></div>
+  <div class="row chips"><span class="chip c1">🎤 chi vorreste</span><span class="chip c2">💬 di cosa parlare</span></div>
+  <svg class="dood" style="left:130px;top:1040px" width="150" height="190" viewBox="0 0 150 190" fill="none" stroke="#ffc42e" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10 C 10 80, 40 130, 80 165"/><path d="M36 128 L82 170 L112 112"/></svg>
+  <svg class="dood" style="right:230px;top:1040px" width="150" height="190" viewBox="0 0 150 190" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M120 10 C 140 80, 110 130, 70 165"/><path d="M114 128 L68 170 L38 112"/></svg>
+  <div class="row note"><span class="strip g" style="font-size:46px">realizzabili, plz 🙏</span></div>
+  <div class="handle"><span>@lista.mirai</span><b>il futuro inizia da noi</b></div>
 </section>
+
 <script>
-document.fonts.ready.then(()=>{document.querySelectorAll('.A').forEach(e=>{const max=+e.dataset.max||parseFloat(getComputedStyle(e).fontSize);let sz=max;e.style.fontSize=sz+'px';
- const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:inherit;text-transform:inherit';
- probe.textContent=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('');e.append(probe);const w=probe.getBoundingClientRect().width;probe.remove();
- if(w>940){sz=Math.floor(sz*940/w);e.style.fontSize=sz+'px'}});document.body.dataset.ready=1})
+document.fonts.ready.then(()=>{document.querySelectorAll('.fit').forEach(e=>{let sz=+e.dataset.max;e.style.fontSize=sz+'px';const box=e.classList.contains('big')?760:930;
+ for(let i=0;i<40&&(e.classList.contains('big')?e.getBoundingClientRect().width>box:e.scrollWidth>e.clientWidth+1);i++){sz=Math.floor(sz*0.95);e.style.fontSize=sz+'px'}});document.body.dataset.ready=1})
 </script></body></html>
