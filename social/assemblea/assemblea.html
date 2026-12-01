@@ -1,0 +1,84 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--violet:#4d1c91;--deep:#12062b;--gold:#ffc42e;--ink:#12062b;--cream:#fff7ea}
+body{background:#222}
+.story{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:"DM Sans",sans-serif}
+.A{white-space:nowrap;font-family:"Anton",sans-serif;text-transform:uppercase;line-height:.98;letter-spacing:.005em}
+.brand{position:absolute;left:70px;top:230px;display:flex;align-items:center;gap:16px;font:800 30px "DM Sans";letter-spacing:.22em;text-transform:uppercase;z-index:5}
+.brand img{width:56px;height:58px}
+.handle{position:absolute;left:70px;right:70px;bottom:296px;display:flex;justify-content:space-between;font:800 30px "DM Sans";z-index:5}
+
+/* ---------- 1: promessa (viola acceso + cerchio oro come il logo) ---------- */
+#s1{background:var(--violet);color:#fff}
+#s1 .ring{position:absolute;width:1240px;height:1240px;border-radius:50%;border:34px solid rgba(255,196,46,.30);right:-560px;top:360px}
+#s1 .ring2{position:absolute;width:1010px;height:1010px;border-radius:50%;border:4px solid rgba(255,255,255,.22);right:-445px;top:475px}
+#s1 .glow{position:absolute;width:900px;height:900px;border-radius:50%;background:#7c3aed;left:-420px;bottom:-200px;filter:blur(90px);opacity:.8}
+#s1 .brand{color:#fff}
+#s1 .in{position:absolute;left:70px;right:70px;top:380px;z-index:5}
+#s1 .pill{display:inline-block;background:var(--gold);color:var(--ink);font:800 30px "DM Sans";letter-spacing:.12em;text-transform:uppercase;padding:14px 30px;border-radius:99px;margin-bottom:34px}
+#s1 .h .A{font-size:190px}
+#s1 .w{color:#fff}#s1 .o{color:transparent;-webkit-text-stroke:5px #fff}#s1 .g{color:var(--gold);position:relative;line-height:.95}
+#s1 .txt{margin-top:30px;font:500 44px/1.28 "DM Sans";max-width:800px;color:rgba(255,255,255,.95)}
+#s1 .txt b{color:var(--gold);font-weight:800}
+#s1 .stamp{position:absolute;right:0;top:50%;margin-top:-62px;z-index:6;transform:rotate(-8deg);white-space:normal;border:7px solid var(--gold);color:var(--gold);border-radius:22px;padding:18px 30px;font:800 40px/1.1 "DM Sans";letter-spacing:.1em;text-transform:uppercase;text-align:center;background:rgba(18,6,43,.55)}
+#s1 .swipe{position:absolute;left:70px;top:1500px;z-index:6;font:800 44px "DM Sans";color:var(--gold)}
+#s1 .handle{color:rgba(255,255,255,.9)}#s1 .handle b{color:var(--gold)}
+
+/* ---------- 2: box domande (fondo crema, grande spazio per l'adesivo) ---------- */
+#s2{background:var(--cream);color:var(--violet)}
+#s2 .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(77,28,145,.13) 3px,transparent 3.5px);background-size:46px 46px}
+#s2 .band{position:absolute;left:-60px;right:-60px;top:690px;height:170px;background:var(--gold);transform:rotate(-4deg)}
+#s2 .brand{color:var(--violet)}#s2 .brand img{background:var(--violet);border-radius:16px;padding:6px;width:62px;height:62px}
+#s2 .in{position:absolute;left:70px;right:70px;top:340px;z-index:5}
+#s2 .kick{display:inline-block;background:var(--violet);color:#fff;font:800 28px "DM Sans";letter-spacing:.14em;text-transform:uppercase;padding:14px 28px;border-radius:99px}
+#s2 .h{margin-top:22px}#s2 .h .A{font-size:200px;color:var(--violet)}
+#s2 .h .A i{font-style:normal;color:var(--ink);-webkit-text-stroke:0}
+#s2 .chips{position:absolute;left:70px;right:70px;top:885px;display:flex;gap:18px;z-index:5}
+#s2 .chip{flex:1;background:#fff;border:4px solid var(--violet);border-radius:30px;padding:22px 26px;font:800 36px/1.15 "DM Sans";box-shadow:8px 8px 0 var(--violet)}
+#s2 .chip small{display:block;font:700 26px "DM Sans";color:#6b6585;margin-top:6px}
+/* spazio per l'adesivo Domande di Instagram */
+#s2 .slot{position:absolute;left:70px;right:70px;top:1080px;height:360px;z-index:4;border-radius:56px;border:5px dashed var(--violet);background:rgba(124,58,237,.10)}
+#s2 .slot::before,#s2 .slot::after{content:"";position:absolute;width:70px;height:70px;border:12px solid var(--gold)}
+#s2 .slot::before{left:-12px;top:-12px;border-right:0;border-bottom:0;border-top-left-radius:56px}
+#s2 .slot::after{right:-12px;bottom:-12px;border-left:0;border-top:0;border-bottom-right-radius:56px}
+#s2 .slot span{position:absolute;left:50%;transform:translateX(-50%);top:-30px;background:var(--cream);padding:0 22px;font:800 30px "DM Sans";letter-spacing:.12em;text-transform:uppercase;color:var(--violet);white-space:nowrap}
+#s2 .note{position:absolute;left:70px;right:70px;top:1468px;z-index:5;font:700 34px/1.3 "DM Sans";color:var(--ink)}
+#s2 .note b{background:var(--gold);padding:0 10px;border-radius:8px}
+#s2 .handle{color:var(--violet);bottom:262px}#s2 .handle b{color:#b45309}
+</style></head><body>
+
+<section class="story" id="s1" data-name="01-promessa">
+  <div class="glow"></div><div class="ring"></div><div class="ring2"></div>
+  <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
+  <div class="in">
+    <span class="pill">Assemblee d’istituto</span>
+    <div class="h"><div class="A w">Le assemblee</div><div class="A o">le scegliete</div><div class="A g" data-max="330">voi.<div class="stamp">Promessa<br>mantenuta ✓</div></div></div>
+    <p class="txt">Ve l’avevamo promesso: <b>niente temi calati dall’alto.</b> Ora tocca a voi dirci chi invitare e di cosa parlare.</p>
+  </div>
+  <div class="swipe">Scorri e rispondi →</div>
+  <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
+</section>
+
+<section class="story" id="s2" data-name="02-box-domande">
+  <div class="dots"></div><div class="band"></div>
+  <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
+  <div class="in">
+    <span class="kick">Rispondi qui sotto · anche in anonimo</span>
+    <div class="h"><div class="A">Chi?</div><div class="A" style="color:var(--ink)">Di cosa?</div></div>
+  </div>
+  <div class="chips">
+    <div class="chip">👤 Chi vorresti<small>ospite / esperto</small></div>
+    <div class="chip">💬 Di cosa<small>tema o argomento</small></div>
+  </div>
+  <div class="slot"><span>↓ metti qui il box domande ↓</span></div>
+  <div class="note">Valgono idee <b>realizzabili</b>: ospiti raggiungibili e temi concreti. Niente Obama, eh 😅</div>
+  <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
+</section>
+<script>
+document.fonts.ready.then(()=>{document.querySelectorAll('.A').forEach(e=>{const max=+e.dataset.max||parseFloat(getComputedStyle(e).fontSize);let sz=max;e.style.fontSize=sz+'px';
+ const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:inherit;text-transform:inherit';
+ probe.textContent=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('');e.append(probe);const w=probe.getBoundingClientRect().width;probe.remove();
+ if(w>940){sz=Math.floor(sz*940/w);e.style.fontSize=sz+'px'}});document.body.dataset.ready=1})
+</script></body></html>
