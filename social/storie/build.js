@@ -29,6 +29,7 @@ const S = [
  { k:P, id:'08-chi-parla-chi-fa', kicker:'Lista Mirai', lines:[['Chi parla.','o'],['Chi fa.','g']], sub:'Indovina chi siamo. 😉', tape:'Chi parla • Chi fa • Chi parla • Chi fa' },
  { k:P, id:'09-non-i-migliori', kicker:'Lista Mirai', lines:[['Non diciamo','w'],['che siamo','w'],['i migliori.','o']], sub:'Lo dicono i 16 progetti.', sticker:'Fatti, non parole 💜' },
  { k:P, id:'10-due-domande', kicker:'Lista Mirai', lines:[['Fatevi','w'],['due','o'],['domande.','g']], sub:'Poi guardate i nostri 16 progetti.', tape:'Servivamo noi • Servivamo noi', fox:'br' },
+ { k:N, id:'15-chi-in-assemblea', kicker:'Come promesso · Assemblee d’istituto', lines:[['Chi vorresti','w'],['alla prossima','o'],['assemblea?','g']], sub:'E di cosa vorresti parlare?', desc:'Ospiti e temi realizzabili: scegliamo insieme cosa portare a scuola.', sticker:'Rispondi qui sotto 👇' },
 ];
 const blobs = [
  '.b1{width:900px;height:900px;background:#7c3aed;right:-380px;top:420px;opacity:.95}.b2{width:760px;height:760px;background:#ffb020;left:-330px;bottom:-250px;opacity:.5}',
