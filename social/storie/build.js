@@ -29,7 +29,8 @@ const S = [
  { k:P, id:'08-chi-parla-chi-fa', kicker:'Lista Mirai', lines:[['Chi parla.','o'],['Chi fa.','g']], sub:'Indovina chi siamo. 😉', tape:'Chi parla • Chi fa • Chi parla • Chi fa' },
  { k:P, id:'09-non-i-migliori', kicker:'Lista Mirai', lines:[['Non diciamo','w'],['che siamo','w'],['i migliori.','o']], sub:'Lo dicono i 16 progetti.', sticker:'Fatti, non parole 💜' },
  { k:P, id:'10-due-domande', kicker:'Lista Mirai', lines:[['Fatevi','w'],['due','o'],['domande.','g']], sub:'Poi guardate i nostri 16 progetti.', tape:'Servivamo noi • Servivamo noi', fox:'br' },
- { k:N, id:'15-chi-in-assemblea', kicker:'Come promesso · Assemblee d’istituto', lines:[['Chi vorresti','w'],['alla prossima','o'],['assemblea?','g']], sub:'E di cosa vorresti parlare?', desc:'Ospiti e temi realizzabili: scegliamo insieme cosa portare a scuola.', sticker:'Rispondi qui sotto 👇' },
+ { k:N, id:'15-assemblea-promessa', kicker:'Come promesso', lines:[['Le assemblee','w'],['le scegliete','o'],['voi.','g',330]], sub:'Chi invitare. Di cosa parlare.', desc:'Niente temi calati dall’alto: lo decidiamo insieme.', tape:'Scorri e rispondi • Scorri e rispondi', fox:'br' },
+ { k:N, id:'16-assemblea-box', kicker:'Rispondi qui sotto · anche in anonimo', lines:[['Chi?','w',230],['Di cosa?','g',230]], slot:470, desc:'Valgono idee realizzabili: ospiti raggiungibili e temi concreti.' },
 ];
 const blobs = [
  '.b1{width:900px;height:900px;background:#7c3aed;right:-380px;top:420px;opacity:.95}.b2{width:760px;height:760px;background:#ffb020;left:-330px;bottom:-250px;opacity:.5}',
@@ -58,6 +59,10 @@ body{background:#000;font-family:"DM Sans",sans-serif}
 .tape span{padding-right:34px}
 .fox{position:absolute;right:34px;top:196px;width:215px;z-index:5;transform:rotate(7deg);filter:drop-shadow(0 30px 40px rgba(0,0,0,.55))}
 .hastape .safe{bottom:430px}
+.slot{width:100%;flex:none;border-radius:34px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);
+ background-image:linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold));
+ background-size:90px 10px,10px 90px,90px 10px,10px 90px,90px 10px,10px 90px,90px 10px,10px 90px;
+ background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom;background-repeat:no-repeat}
 .handle{position:absolute;left:70px;right:70px;bottom:296px;z-index:20;display:flex;justify-content:space-between;font:800 30px "DM Sans";color:rgba(255,255,255,.9)}
 .handle b{color:var(--gold);font-weight:800}
 .logo{width:340px;height:340px;border-radius:50%;box-shadow:0 30px 70px -20px rgba(0,0,0,.65);margin-bottom:10px}
@@ -84,6 +89,7 @@ S.forEach((s, i) => {
   ${s.kicker ? `<span class="kick">${esc(s.kicker)}</span>` : ''}
   <div class="h">${lines}</div>
   ${s.sub ? `<div class="sub">${esc(s.sub)}</div>` : ''}
+  ${s.slot ? `<div class="slot" style="height:${s.slot}px"></div>` : ''}
   ${s.desc ? `<div class="desc">${esc(s.desc)}</div>` : ''}
   ${s.card ? `<div class="card">${esc(s.card)}<small>Scrivi la tua idea</small></div>` : ''}
   ${s.bar ? '<div class="bar"><div class="lb"><span>Caricamento…</span><b>87%</b></div><div class="track"><div class="fill"></div></div></div>' : ''}
