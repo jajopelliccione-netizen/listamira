@@ -11,19 +11,22 @@ body{background:#000;font-family:"DM Sans",sans-serif}
 .handle{position:absolute;left:70px;right:70px;bottom:296px;display:flex;justify-content:space-between;font:800 30px "DM Sans";z-index:10}
 .abs{position:absolute;left:70px;right:70px;z-index:3}
 
-/* ---------- 1: promessa (oro) ---------- */
+/* ---------- 1: promessa (oro, blocco tipografico) ---------- */
 #s1{background:var(--gold);color:var(--ink)}
 #s1:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(18,6,43,.045) 0 40px,transparent 40px 80px)}
 #s1 .brand{background:var(--ink);color:#fff}
-#s1 .kick{top:360px}
+#s1 .kick{top:352px}
 #s1 .kick span{display:inline-block;background:var(--ink);color:var(--gold);font:800 28px "DM Sans";letter-spacing:.14em;text-transform:uppercase;padding:12px 28px;border-radius:99px}
-#s1 .t1{top:440px}#s1 .t1 .A{color:var(--ink)}
-#s1 .t2{top:700px}#s1 .t2 .A{color:transparent;-webkit-text-stroke:5px var(--ink)}
-#s1 .t3{top:880px}#s1 .t3 .A{color:var(--violet)}
-#s1 .card{position:absolute;left:70px;right:70px;top:1150px;background:#fff;border-radius:44px;transform:rotate(-2deg);box-shadow:14px 16px 0 var(--ink);padding:44px 54px}
-#s1 .card .A{font-size:96px;color:var(--violet)}
-#s1 .card p{margin-top:16px;font:600 44px/1.25 "DM Sans";color:var(--ink)}
-#s1 .cap{top:1500px;font:800 38px/1.2 "DM Sans";letter-spacing:.02em}
+#s1 .head{position:absolute;left:70px;right:70px;top:450px;display:flex;flex-direction:column;gap:16px;z-index:3}
+#s1 .head .A{display:block;white-space:nowrap;line-height:.9}
+#s1 .head .A span{display:inline-block}
+#s1 .l1{color:var(--ink)}#s1 .l2{color:transparent;-webkit-text-stroke:5px var(--ink)}#s1 .l3{color:var(--violet)}
+#s1 .rule{position:absolute;left:70px;right:70px;top:1088px;height:8px;background:var(--ink);border-radius:4px;z-index:3}
+#s1 .txt{position:absolute;left:70px;right:70px;top:1132px;z-index:3}
+#s1 .txt .A{font-size:92px;color:var(--violet)}
+#s1 .txt p{margin-top:14px;font:600 46px/1.28 "DM Sans";color:var(--ink);max-width:900px}
+#s1 .go{position:absolute;left:70px;right:70px;top:1410px;height:104px;border-radius:99px;background:var(--ink);color:var(--gold);display:flex;align-items:center;justify-content:space-between;padding:0 44px;font:800 36px "DM Sans";letter-spacing:.06em;text-transform:uppercase;z-index:3}
+#s1 .go b{font-size:52px;line-height:1}
 #s1 .handle{color:var(--ink)}#s1 .handle b{color:var(--violet)}
 
 /* ---------- 2: cosa cerchiamo (crema, due schede) ---------- */
@@ -61,11 +64,14 @@ body{background:#000;font-family:"DM Sans",sans-serif}
 <section class="story" id="s1" data-name="01-promessa">
   <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
   <div class="abs kick"><span>Come promesso · Assemblee d’istituto</span></div>
-  <div class="abs t1"><div class="A fit" data-max="270">Assemblee</div></div>
-  <div class="abs t2"><div class="A fit" data-max="190">che lasciano</div></div>
-  <div class="abs t3"><div class="A fit" data-max="190">un messaggio.</div></div>
-  <div class="card"><div class="A">Niente ore perse.</div><p>Vogliamo ospiti e temi che restano. Ma la scelta spetta a voi.</p></div>
-  <div class="abs cap">Scorri: ti spieghiamo cosa cerchiamo.</div>
+  <div class="head">
+    <div class="A l1"><span>Assemblee</span></div>
+    <div class="A l2"><span>che lasciano</span></div>
+    <div class="A l3"><span>un messaggio.</span></div>
+  </div>
+  <div class="rule"></div>
+  <div class="txt"><div class="A">Niente ore perse.</div><p>Vogliamo ospiti e temi che restano. Ma la scelta spetta a voi.</p></div>
+  <div class="go"><span>Scorri: cosa cerchiamo</span><b>→</b></div>
   <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
 </section>
 
@@ -87,6 +93,6 @@ body{background:#000;font-family:"DM Sans",sans-serif}
 </section>
 
 <script>
-document.fonts.ready.then(()=>{document.querySelectorAll('.fit').forEach(e=>{let sz=+e.dataset.max;e.style.fontSize=sz+'px';
+document.fonts.ready.then(()=>{document.querySelectorAll('#s1 .head .A').forEach(e=>{const sp=e.firstElementChild;e.style.fontSize='100px';e.style.fontSize=(100*e.clientWidth/sp.getBoundingClientRect().width)+'px'});document.querySelectorAll('.fit').forEach(e=>{let sz=+e.dataset.max;e.style.fontSize=sz+'px';
  for(let i=0;i<40&&e.scrollWidth>e.parentElement.clientWidth+1;i++){sz=Math.floor(sz*0.96);e.style.fontSize=sz+'px'}});document.body.dataset.ready=1})
 </script></body></html>
