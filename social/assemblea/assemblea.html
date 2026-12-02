@@ -11,62 +11,78 @@ body{background:#000;font-family:"DM Sans",sans-serif}
 .handle{position:absolute;left:70px;right:70px;bottom:296px;display:flex;justify-content:space-between;font:800 30px "DM Sans";z-index:10}
 .abs{position:absolute;left:70px;right:70px;z-index:3}
 
-/* ---------- 1: biglietto su fondo oro ---------- */
+/* ---------- 1: promessa (oro) ---------- */
 #s1{background:var(--gold);color:var(--ink)}
 #s1:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(18,6,43,.045) 0 40px,transparent 40px 80px)}
 #s1 .brand{background:var(--ink);color:#fff}
 #s1 .kick{top:360px}
 #s1 .kick span{display:inline-block;background:var(--ink);color:var(--gold);font:800 28px "DM Sans";letter-spacing:.14em;text-transform:uppercase;padding:12px 28px;border-radius:99px}
-#s1 .t1{top:440px}#s1 .t1 .A{font-size:160px;color:transparent;-webkit-text-stroke:5px var(--ink)}
-#s1 .t2{top:578px}#s1 .t2 .A{font-size:250px;color:var(--ink)}
-#s1 .ticket{position:absolute;left:70px;right:70px;top:880px;height:430px;background:#fff;border-radius:44px;transform:rotate(-2.5deg);box-shadow:14px 16px 0 var(--ink);padding:44px 54px;color:var(--ink)}
-#s1 .ticket:before,#s1 .ticket:after{content:"";position:absolute;top:50%;width:70px;height:70px;border-radius:50%;background:var(--gold);margin-top:-35px}
-#s1 .ticket:before{left:-35px}#s1 .ticket:after{right:-35px}
-#s1 .perf{position:absolute;left:60px;right:60px;top:50%;border-top:5px dashed rgba(18,6,43,.25)}
-#s1 .tt{font:800 26px "DM Sans";letter-spacing:.16em;text-transform:uppercase;color:#6b6585}
-#s1 .tm{margin-top:12px}#s1 .tm .A{font-size:92px;color:var(--violet)}
-#s1 .fields{position:absolute;left:54px;right:54px;bottom:44px;display:flex;gap:40px}
-#s1 .f{flex:1}#s1 .f b{display:block;font:800 26px "DM Sans";letter-spacing:.16em;text-transform:uppercase;color:#6b6585}
-#s1 .f i{display:block;height:5px;background:var(--ink);margin-top:50px;border-radius:3px}
-#s1 .cap{top:1390px;font:800 50px/1.15 "DM Sans"}
+#s1 .t1{top:440px}#s1 .t1 .A{color:var(--ink)}
+#s1 .t2{top:700px}#s1 .t2 .A{color:transparent;-webkit-text-stroke:5px var(--ink)}
+#s1 .t3{top:880px}#s1 .t3 .A{color:var(--violet)}
+#s1 .card{position:absolute;left:70px;right:70px;top:1150px;background:#fff;border-radius:44px;transform:rotate(-2deg);box-shadow:14px 16px 0 var(--ink);padding:44px 54px}
+#s1 .card .A{font-size:96px;color:var(--violet)}
+#s1 .card p{margin-top:16px;font:600 44px/1.25 "DM Sans";color:var(--ink)}
+#s1 .cap{top:1500px;font:800 38px/1.2 "DM Sans";letter-spacing:.02em}
 #s1 .handle{color:var(--ink)}#s1 .handle b{color:var(--violet)}
 
-/* ---------- 2: finestra su fondo viola con griglia ---------- */
-#s2{background:var(--violet);color:#fff}
-#s2:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px);background-size:90px 90px;background-position:20px 40px}
-#s2:after{content:"";position:absolute;width:1000px;height:1000px;border-radius:50%;background:var(--v2);left:-420px;top:-340px;filter:blur(120px);opacity:.7;z-index:1}
-#s2 .brand{background:var(--gold);color:var(--ink)}
-#s2 .h{top:340px}#s2 .h .A{font-size:190px;color:#fff}#s2 .h .A.g{color:var(--gold)}
-#s2 .win{z-index:3;position:absolute;left:70px;right:70px;top:760px;height:600px;background:#fff;border-radius:40px;box-shadow:0 40px 80px -20px rgba(0,0,0,.65);overflow:hidden}
-#s2 .bar{height:92px;background:var(--ink);display:flex;align-items:center;gap:14px;padding:0 34px;color:#fff;font:800 28px "DM Sans";letter-spacing:.1em;text-transform:uppercase}
-#s2 .bar i{width:22px;height:22px;border-radius:50%;background:var(--gold)}#s2 .bar i:nth-child(2){background:#fff;opacity:.5}#s2 .bar i:nth-child(3){background:#fff;opacity:.25}
-#s2 .bar span{margin-left:auto;color:var(--gold)}
-#s2 .win:after{content:"";position:absolute;left:0;right:0;top:92px;bottom:0;background:linear-gradient(180deg,#f3edff,#fff)}
-#s2 .rules{top:1420px;display:flex;gap:16px;flex-wrap:wrap}
-#s2 .rules span{border:3px solid var(--gold);color:var(--gold);font:800 28px "DM Sans";letter-spacing:.08em;text-transform:uppercase;padding:12px 24px;border-radius:99px}
-#s2 .handle{color:rgba(255,255,255,.92)}#s2 .handle b{color:var(--gold)}
+/* ---------- 2: cosa cerchiamo (crema, due schede) ---------- */
+#s2{background:#fff7ea;color:var(--ink)}
+#s2:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(77,28,145,.14) 3px,transparent 3.5px);background-size:46px 46px}
+#s2 .brand{background:var(--violet);color:#fff}
+#s2 .h{top:350px}#s2 .h .A{color:var(--violet)}
+#s2 .c{position:absolute;left:70px;right:70px;border-radius:44px;padding:42px 54px 46px;box-shadow:12px 14px 0 var(--ink)}
+#s2 .c .n{font:400 110px/1 "Anton";opacity:.9}
+#s2 .c .tt{display:flex;align-items:baseline;gap:26px}
+#s2 .c h3{font:400 104px/1 "Anton";text-transform:uppercase}
+#s2 .c p{margin-top:14px;font:600 44px/1.25 "DM Sans"}
+#s2 .c1{top:520px;background:var(--violet);color:#fff;transform:rotate(-1.5deg)}#s2 .c1 .n,#s2 .c1 h3{color:var(--gold)}
+#s2 .c2{top:945px;background:var(--gold);color:var(--ink);transform:rotate(1.5deg)}#s2 .c2 .n{color:var(--violet)}
+#s2 .note{position:absolute;left:70px;right:70px;top:1395px;font:800 38px/1.25 "DM Sans";color:var(--ink)}
+#s2 .note b{background:var(--gold);padding:0 10px;border-radius:8px}
+#s2 .handle{color:var(--violet)}#s2 .handle b{color:#a15a00}
+
+/* ---------- 3: box domande (viola, finestra) ---------- */
+#s3{background:var(--violet);color:#fff}
+#s3:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px);background-size:90px 90px;background-position:20px 40px}
+#s3:after{content:"";position:absolute;width:1000px;height:1000px;border-radius:50%;background:var(--v2);left:-420px;top:-340px;filter:blur(120px);opacity:.7;z-index:1}
+#s3 .brand{background:var(--gold);color:var(--ink)}
+#s3 .h{top:340px}#s3 .h .A{color:#fff}#s3 .h .A.g{color:var(--gold)}
+#s3 .win{z-index:3;position:absolute;left:70px;right:70px;top:760px;height:560px;background:#fff;border-radius:40px;box-shadow:0 40px 80px -20px rgba(0,0,0,.65);overflow:hidden}
+#s3 .bar{height:92px;background:var(--ink);display:flex;align-items:center;gap:14px;padding:0 34px;color:#fff;font:800 28px "DM Sans";letter-spacing:.1em;text-transform:uppercase}
+#s3 .bar i{width:22px;height:22px;border-radius:50%;background:var(--gold)}#s3 .bar i:nth-child(2){background:#fff;opacity:.5}#s3 .bar i:nth-child(3){background:#fff;opacity:.25}
+#s3 .bar span{margin-left:auto;color:var(--gold)}
+#s3 .win:after{content:"";position:absolute;left:0;right:0;top:92px;bottom:0;background:linear-gradient(180deg,#f3edff,#fff)}
+#s3 .how{top:1360px;font:700 40px/1.3 "DM Sans";color:rgba(255,255,255,.95)}
+#s3 .how b{color:var(--gold)}
+#s3 .handle{color:rgba(255,255,255,.92)}#s3 .handle b{color:var(--gold)}
 </style></head><body>
 
 <section class="story" id="s1" data-name="01-promessa">
   <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
-  <div class="abs kick"><span>Come promesso</span></div>
-  <div class="abs t1"><div class="A fit" data-max="160">La prossima</div></div>
-  <div class="abs t2"><div class="A fit" data-max="250">Assemblea</div></div>
-  <div class="ticket">
-    <div class="tt">Assemblea d’istituto · Ingresso libero</div>
-    <div class="tm"><div class="A">La decidete voi.</div></div>
-    <div class="perf"></div>
-    <div class="fields"><div class="f"><b>Ospite</b><i></i></div><div class="f"><b>Tema</b><i></i></div></div>
-  </div>
-  <div class="abs cap">Dicci chi invitare e di cosa parlare. Scorri e rispondi.</div>
+  <div class="abs kick"><span>Come promesso · Assemblee d’istituto</span></div>
+  <div class="abs t1"><div class="A fit" data-max="270">Assemblee</div></div>
+  <div class="abs t2"><div class="A fit" data-max="190">che lasciano</div></div>
+  <div class="abs t3"><div class="A fit" data-max="190">un messaggio.</div></div>
+  <div class="card"><div class="A">Niente ore perse.</div><p>Vogliamo ospiti e temi che restano. Ma la scelta spetta a voi.</p></div>
+  <div class="abs cap">Scorri: ti spieghiamo cosa cerchiamo.</div>
   <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
 </section>
 
-<section class="story" id="s2" data-name="02-box-domande">
+<section class="story" id="s2" data-name="02-cosa-cerchiamo">
   <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
-  <div class="abs h"><div class="A fit" data-max="190">Ora tocca</div><div class="A g fit" data-max="190">a voi.</div></div>
-  <div class="win"><div class="bar"><i></i><i></i><i></i><span>Chi? Di cosa?</span></div></div>
-  <div class="abs rules"><span>Anonimo</span><span>Ospiti raggiungibili</span><span>Temi concreti</span></div>
+  <div class="abs h"><div class="A fit" data-max="140">Cosa cerchiamo</div></div>
+  <div class="c c1"><div class="tt"><span class="n">01</span><h3>Ospiti</h3></div><p>Persone con una storia vera da raccontare: professionisti, esperti, chi ha fatto un percorso che ispira.</p></div>
+  <div class="c c2"><div class="tt"><span class="n">02</span><h3>Temi</h3></div><p>Argomenti che lasciano un messaggio: il futuro dopo il liceo, il lavoro, il benessere, i diritti, l’ambiente.</p></div>
+  <div class="note"><b>Realizzabili</b>: persone che possiamo contattare davvero e temi da portare a scuola.</div>
+  <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
+</section>
+
+<section class="story" id="s3" data-name="03-box-domande">
+  <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
+  <div class="abs h"><div class="A fit" data-max="190">Dacci uno</div><div class="A g fit" data-max="190">spunto.</div></div>
+  <div class="win"><div class="bar"><i></i><i></i><i></i><span>Ospite · Tema</span></div></div>
+  <div class="abs how">Scrivi <b>chi inviteresti</b> e <b>di che tema</b>. Anche in anonimo.</div>
   <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
 </section>
 

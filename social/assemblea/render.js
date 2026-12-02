@@ -5,7 +5,7 @@ const { chromium } = require(process.argv[2] || 'playwright');
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   await p.goto('file://' + __dirname + '/assemblea.html');
   await p.waitForSelector('body[data-ready="1"]', { timeout: 20000 }); await p.waitForTimeout(800);
-  for (const id of ['s1', 's2']) {
+  for (const id of ['s1', 's2', 's3']) {
     const name = await p.locator('#' + id).getAttribute('data-name');
     await p.locator('#' + id).screenshot({ path: `${__dirname}/${name}.png` });
   }
