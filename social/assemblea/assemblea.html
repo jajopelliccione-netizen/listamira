@@ -1,0 +1,76 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--violet:#4d1c91;--v2:#7c3aed;--gold:#ffc42e;--ink:#12062b}
+body{background:#000;font-family:"DM Sans",sans-serif}
+.story{position:relative;width:1080px;height:1920px;overflow:hidden;margin-bottom:20px}
+.A{font-family:"Anton",Impact,sans-serif;text-transform:uppercase;line-height:.93;white-space:nowrap}
+.brand{position:absolute;left:70px;top:226px;display:flex;align-items:center;gap:14px;z-index:10;font:800 26px "DM Sans";letter-spacing:.16em;text-transform:uppercase;padding:10px 26px 10px 14px;border-radius:99px}
+.brand img{height:50px}
+.handle{position:absolute;left:70px;right:70px;bottom:296px;display:flex;justify-content:space-between;font:800 30px "DM Sans";z-index:10}
+.abs{position:absolute;left:70px;right:70px;z-index:3}
+
+/* ---------- 1: biglietto su fondo oro ---------- */
+#s1{background:var(--gold);color:var(--ink)}
+#s1:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(18,6,43,.045) 0 40px,transparent 40px 80px)}
+#s1 .brand{background:var(--ink);color:#fff}
+#s1 .kick{top:360px}
+#s1 .kick span{display:inline-block;background:var(--ink);color:var(--gold);font:800 28px "DM Sans";letter-spacing:.14em;text-transform:uppercase;padding:12px 28px;border-radius:99px}
+#s1 .t1{top:440px}#s1 .t1 .A{font-size:160px;color:transparent;-webkit-text-stroke:5px var(--ink)}
+#s1 .t2{top:578px}#s1 .t2 .A{font-size:250px;color:var(--ink)}
+#s1 .ticket{position:absolute;left:70px;right:70px;top:880px;height:430px;background:#fff;border-radius:44px;transform:rotate(-2.5deg);box-shadow:14px 16px 0 var(--ink);padding:44px 54px;color:var(--ink)}
+#s1 .ticket:before,#s1 .ticket:after{content:"";position:absolute;top:50%;width:70px;height:70px;border-radius:50%;background:var(--gold);margin-top:-35px}
+#s1 .ticket:before{left:-35px}#s1 .ticket:after{right:-35px}
+#s1 .perf{position:absolute;left:60px;right:60px;top:50%;border-top:5px dashed rgba(18,6,43,.25)}
+#s1 .tt{font:800 26px "DM Sans";letter-spacing:.16em;text-transform:uppercase;color:#6b6585}
+#s1 .tm{margin-top:12px}#s1 .tm .A{font-size:92px;color:var(--violet)}
+#s1 .fields{position:absolute;left:54px;right:54px;bottom:44px;display:flex;gap:40px}
+#s1 .f{flex:1}#s1 .f b{display:block;font:800 26px "DM Sans";letter-spacing:.16em;text-transform:uppercase;color:#6b6585}
+#s1 .f i{display:block;height:5px;background:var(--ink);margin-top:50px;border-radius:3px}
+#s1 .cap{top:1390px;font:800 50px/1.15 "DM Sans"}
+#s1 .handle{color:var(--ink)}#s1 .handle b{color:var(--violet)}
+
+/* ---------- 2: finestra su fondo viola con griglia ---------- */
+#s2{background:var(--violet);color:#fff}
+#s2:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px);background-size:90px 90px;background-position:20px 40px}
+#s2:after{content:"";position:absolute;width:1000px;height:1000px;border-radius:50%;background:var(--v2);left:-420px;top:-340px;filter:blur(120px);opacity:.7;z-index:1}
+#s2 .brand{background:var(--gold);color:var(--ink)}
+#s2 .h{top:340px}#s2 .h .A{font-size:190px;color:#fff}#s2 .h .A.g{color:var(--gold)}
+#s2 .win{z-index:3;position:absolute;left:70px;right:70px;top:760px;height:600px;background:#fff;border-radius:40px;box-shadow:0 40px 80px -20px rgba(0,0,0,.65);overflow:hidden}
+#s2 .bar{height:92px;background:var(--ink);display:flex;align-items:center;gap:14px;padding:0 34px;color:#fff;font:800 28px "DM Sans";letter-spacing:.1em;text-transform:uppercase}
+#s2 .bar i{width:22px;height:22px;border-radius:50%;background:var(--gold)}#s2 .bar i:nth-child(2){background:#fff;opacity:.5}#s2 .bar i:nth-child(3){background:#fff;opacity:.25}
+#s2 .bar span{margin-left:auto;color:var(--gold)}
+#s2 .win:after{content:"";position:absolute;left:0;right:0;top:92px;bottom:0;background:linear-gradient(180deg,#f3edff,#fff)}
+#s2 .rules{top:1420px;display:flex;gap:16px;flex-wrap:wrap}
+#s2 .rules span{border:3px solid var(--gold);color:var(--gold);font:800 28px "DM Sans";letter-spacing:.08em;text-transform:uppercase;padding:12px 24px;border-radius:99px}
+#s2 .handle{color:rgba(255,255,255,.92)}#s2 .handle b{color:var(--gold)}
+</style></head><body>
+
+<section class="story" id="s1" data-name="01-promessa">
+  <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
+  <div class="abs kick"><span>Come promesso</span></div>
+  <div class="abs t1"><div class="A fit" data-max="160">La prossima</div></div>
+  <div class="abs t2"><div class="A fit" data-max="250">Assemblea</div></div>
+  <div class="ticket">
+    <div class="tt">Assemblea d’istituto · Ingresso libero</div>
+    <div class="tm"><div class="A">La decidete voi.</div></div>
+    <div class="perf"></div>
+    <div class="fields"><div class="f"><b>Ospite</b><i></i></div><div class="f"><b>Tema</b><i></i></div></div>
+  </div>
+  <div class="abs cap">Dicci chi invitare e di cosa parlare. Scorri e rispondi.</div>
+  <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
+</section>
+
+<section class="story" id="s2" data-name="02-box-domande">
+  <div class="brand"><img src="../../assets/fox-96.png" alt="">Mirai</div>
+  <div class="abs h"><div class="A fit" data-max="190">Ora tocca</div><div class="A g fit" data-max="190">a voi.</div></div>
+  <div class="win"><div class="bar"><i></i><i></i><i></i><span>Chi? Di cosa?</span></div></div>
+  <div class="abs rules"><span>Anonimo</span><span>Ospiti raggiungibili</span><span>Temi concreti</span></div>
+  <div class="handle"><span>@lista.mirai</span><b>Il futuro inizia da noi.</b></div>
+</section>
+
+<script>
+document.fonts.ready.then(()=>{document.querySelectorAll('.fit').forEach(e=>{let sz=+e.dataset.max;e.style.fontSize=sz+'px';
+ for(let i=0;i<40&&e.scrollWidth>e.parentElement.clientWidth+1;i++){sz=Math.floor(sz*0.96);e.style.fontSize=sz+'px'}});document.body.dataset.ready=1})
+</script></body></html>
