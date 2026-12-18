@@ -11,7 +11,16 @@
   };
   const cfg = await SD.config();
   const ev = cfg.event, PK = Object.fromEntries(ev.packages.map((p) => [p.id, p]));
-  const MAX = ev.maxPeople;
+  /* ---- link di prenotazione: senza un link valido con posti liberi si vedono solo le informazioni ---- */
+  const token = (new URLSearchParams(location.search).get('l') || '').trim();
+  let link = null, why = 'nolink';
+  if (token && /^[A-Za-z0-9]{12,64}$/.test(token)) {
+    try { link = await SD.links.get(cfg, token); } catch { link = null; }
+    why = !link ? 'invalid' : !link.active ? 'invalid' : link.used >= link.max ? 'full' : 'ok';
+  } else if (token) why = 'invalid';
+  const remaining = link && why === 'ok' ? link.max - link.used : 0;
+  const locked = why !== 'ok';
+  const MAX = Math.max(1, Math.min(ev.maxPeople, remaining || ev.maxPeople));
 
   /* ---- testi dall'evento ---- */
   $('#ev-date').textContent = SD.dateIT(ev.date);
@@ -188,6 +197,17 @@
   /* ---- chiuso? ---- */
   const deadline = new Date(ev.deadline + 'T23:59:59');
   const closed = !ev.bookingsOpen || new Date() > deadline;
+  function showGate(reason) {
+    $('#form').hidden = true; $('#gate').hidden = false; $('#sticky').hidden = true;
+    $('#gate-why').textContent = reason === 'full' ? 'Il link che hai usato ha già raggiunto il numero di posti disponibili.' : reason === 'invalid' ? 'Questo link non è valido o non è più attivo.' : '';
+    $('#gate-why').hidden = !$('#gate-why').textContent;
+  }
+  if (!closed && locked) showGate(why);
+  if (!closed && !locked) {
+    const li = $('#linkinfo'); li.hidden = false;
+    li.textContent = remaining === 1 ? 'Con questo link puoi prenotare ancora 1 posto.' : `Con questo link puoi prenotare ancora ${remaining} posti.`;
+    if (remaining < 2) { document.querySelector('.mode').hidden = true; }
+  }
   if (closed) {
     const c = $('#closed'); c.hidden = false;
     c.textContent = ev.bookingsOpen ? 'Le prenotazioni sono chiuse.' : 'Le prenotazioni non sono ancora aperte.';
@@ -231,18 +251,18 @@
     }
     const list = people.map((p) => ({ nome: clean(p.nome), cognome: clean(p.cognome), telefono: p.telefono.replace(/[\s.\-()]/g, ''), nascita: p.nascita, fascia: fasciaOf(p.nascita), pacchetto: p.pacchetto }));
     const totale = list.reduce((s, p) => s + PK[p.pacchetto].price, 0);
-    const doc = { ref: newRef(), people: list, count: list.length, totale, status: 'nuova', pagato: false, autorizzazione: false, note: '', docs: `v${ev.docsVersion}:` + needed().map((d) => d.key).sort().join(',') };
+    const doc = { ref: newRef(), link: token, people: list, count: list.length, totale, status: 'nuova', pagato: false, autorizzazione: false, note: '', docs: `v${ev.docsVersion}:` + needed().map((d) => d.key).sort().join(',') };
     const btn = $('#send'); btn.disabled = true; btn.textContent = 'Invio in corso…';
     try {
-      try { await SD.db.create(cfg, doc); }
-      catch (e1) {
-        // regole del database non ancora aggiornate alla data di nascita: riprova senza, così la prenotazione non si perde
-        if (e1.status !== 403) throw e1;
-        await SD.db.create(cfg, { ...doc, people: doc.people.map(({ nascita, ...rest }) => rest) });
-      }
+      await SD.book(cfg, doc);
       sent = true;
       showDone(doc);
     } catch (err) {
+      if (err.status === 403 || err.status === 409 || err.status === 400) {
+        // forse nel frattempo i posti del link sono finiti
+        let l2 = null; try { l2 = await SD.links.get(cfg, token); } catch { /* */ }
+        if (!l2 || !l2.active || l2.used + doc.count > l2.max) { showGate(!l2 || !l2.active ? 'invalid' : 'full'); btn.disabled = false; btn.textContent = 'Invia la prenotazione'; $('#gate').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      }
       box.textContent = (err.status === 403 || err.status === 401) ? 'Le prenotazioni non sono ancora attive. Riprova tra poco o scrivici.' : 'Non sono riuscito a inviare: controlla la connessione e riprova.';
       box.hidden = false; btn.disabled = false; btn.textContent = 'Invia la prenotazione';
     }
@@ -273,7 +293,7 @@
   render();
 
   /* ---- pulsante fisso su mobile ---- */
-  if (!closed && 'IntersectionObserver' in window) {
+  if (!closed && !locked && 'IntersectionObserver' in window) {
     const st = $('#sticky'); st.hidden = false;
     const seen = new Set();
     const upd = () => st.classList.toggle('show', seen.size === 0 && !sent);

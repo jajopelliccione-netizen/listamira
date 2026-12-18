@@ -23,12 +23,13 @@ const IC = {
   print: '<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/>',
   down: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
 };
 const ic = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.9'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.innerHTML = IC[n]; return s; };
 
 const KEY = 'mira-admin'; // stessa sessione dell'area admin di Mirai
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('sd-' + k); localStorage.setItem('sd-' + k, v); } catch { /* */ } return null; };
-let cfg, PK = {}, bookings = [];
+let cfg, PK = {}, bookings = [], links = [], linksErr = '';
 const ui = { view: 'home', filter: 'tutte', q: '', sort: 'recenti', list: 'pullman', open: null };
 
 /* ---------- sessione ---------- */
@@ -82,17 +83,18 @@ async function load(manual) {
   try {
     const docs = await api((t) => SD.db.list(cfg, t));
     bookings = docs.filter((d) => Array.isArray(d.people)).sort((a, b) => b.createTime.localeCompare(a.createTime));
+    try { links = await api((t) => SD.links.list(cfg, t)); linksErr = ''; } catch (e) { if (e.message === 'auth') throw e; links = []; linksErr = e.message; }
     renderAll(); if (manual) flash('Aggiornato', true, 1500);
   } catch (e) { if (e.message !== 'auth') flash(e.message); }
   btn.classList.remove('spin');
 }
 async function save(b, data, okMsg) {
-  try { await api((t) => SD.db.update(cfg, b.id, data, t)); Object.assign(b, data); renderAll(); if (ui.open === b.id) renderSheet(); if (okMsg) flash(okMsg, true, 1500); }
+  try { await api((t) => SD.db.update(cfg, b.id, data, t)); Object.assign(b, data); if (data.status && b.link) await syncLink(b.link); renderAll(); if (ui.open === b.id) renderSheet(); if (okMsg) flash(okMsg, true, 1500); }
   catch (e) { if (e.message !== 'auth') flash(e.message); }
 }
 
 /* ---------- navigazione ---------- */
-const VIEWS = [['home', 'Riepilogo', 'home'], ['book', 'Prenotazioni', 'users'], ['lists', 'Liste', 'list'], ['tools', 'Strumenti', 'tools']];
+const VIEWS = [['home', 'Riepilogo', 'home'], ['book', 'Prenotazioni', 'users'], ['links', 'Link', 'link'], ['lists', 'Liste', 'list'], ['tools', 'Strumenti', 'tools']];
 function badgeCount() { return live().filter((b) => !b.pagato).length; }
 function renderNav() {
   const n = badgeCount();
@@ -106,7 +108,7 @@ function go(view, opts = {}) {
   closeSheet(); renderAll(); window.scrollTo(0, 0);
   try { history.replaceState(null, '', '#' + view); } catch { /* */ }
 }
-function renderAll() { renderNav(); ({ home: renderHome, book: renderBook, lists: renderLists, tools: renderTools })[ui.view](); }
+function renderAll() { renderNav(); ({ home: renderHome, book: renderBook, links: renderLinks, lists: renderLists, tools: renderTools })[ui.view](); }
 $('#refresh').append(ic('refresh')); $('#refresh').addEventListener('click', () => load(true));
 
 /* ---------- RIEPILOGO ---------- */
@@ -200,6 +202,7 @@ function renderSheet() {
           h('select', { 'aria-label': 'Pacchetto', onchange: (e) => setPk(i, e.target.value) }, Object.values(PK).map((k) => h('option', { value: k.id, selected: p.pacchetto === k.id }, `${k.id} · ${k.name} · ${euro(k.price)}`))),
           h('a', { class: 'lk', href: 'tel:' + p.telefono }, ic('phone'), p.telefono),
           h('a', { class: 'lk wa', href: 'https://wa.me/' + waNum(p.telefono), target: '_blank', rel: 'noopener' }, ic('chat'), 'WhatsApp'))); }),
+      b.link ? h('div', { class: 'mut', style: 'font-size:12px' }, 'Prenotata con il link: ' + ((links.find((l) => l.id === b.link) || {}).label || 'senza nome')) : null,
       h('div', { class: 'sh-tot' }, h('span', { class: 'mut' }, 'Totale'), h('b', {}, euro(total(b)))),
       sw('Pagato', 'Ha consegnato i soldi', 'pagato'),
       sw('Modulo consegnato', 'Modulo di adesione firmato ritirato', 'autorizzazione'),
@@ -208,8 +211,57 @@ function renderSheet() {
       b.docs ? h('div', { class: 'mut', style: 'font-size:12px' }, 'Documenti letti: ' + b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · ')) : null),
     h('div', { class: 'sh-f' }, h('button', { class: 'btn danger sm', type: 'button', onclick: async () => {
       if (!confirm(`Eliminare per sempre la prenotazione ${b.ref} (${b.people.map((p) => p.nome).join(', ')})?`)) return;
-      try { await api((t) => SD.db.remove(cfg, b.id, t)); bookings = bookings.filter((x) => x !== b); closeSheet(); renderAll(); flash('Eliminata', true, 1500); } catch (e) { if (e.message !== 'auth') flash(e.message); }
+      try { await api((t) => SD.db.remove(cfg, b.id, t)); bookings = bookings.filter((x) => x !== b); if (b.link) await syncLink(b.link); closeSheet(); renderAll(); flash('Eliminata', true, 1500); } catch (e) { if (e.message !== 'auth') flash(e.message); }
     } }, 'Elimina'), h('button', { class: 'btn sm', type: 'button', onclick: closeSheet }, 'Fatto')));
+}
+
+/* ---------- LINK DI PRENOTAZIONE ---------- */
+const linkUrl = (id) => new URL('../?l=' + id, location.href).href;
+const usedBy = (id) => bookings.filter((b) => b.link === id && b.status !== 'annullata').reduce((s, b) => s + b.people.length, 0);
+async function syncLink(id) {
+  const l = links.find((x) => x.id === id); if (!l) return;
+  const used = usedBy(id);
+  if (used === l.used) return;
+  try { await api((t) => SD.links.update(cfg, id, { used }, t)); l.used = used; } catch (e) { if (e.message !== 'auth') flash(e.message); }
+}
+const newToken = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+function renderLinks() {
+  const lab = h('input', { type: 'text', placeholder: 'Nome del link (es. Classe 4A, Mario)', maxlength: 60, 'aria-label': 'Nome del link' });
+  const max = h('input', { type: 'number', min: 1, max: 200, inputmode: 'numeric', value: '10', 'aria-label': 'Numero massimo di persone' });
+  const create = async () => {
+    const m = Math.round(Number(max.value));
+    if (!(m >= 1 && m <= 200)) return flash('Scegli un numero di persone da 1 a 200.');
+    const id = newToken();
+    try { await api((t) => SD.links.create(cfg, { label: lab.value.trim(), max: m, used: 0, active: true }, { id, token: t })); links.unshift({ id, label: lab.value.trim(), max: m, used: 0, active: true }); renderLinks(); flash('Link creato', true, 1800); }
+    catch (e) { if (e.message !== 'auth') flash(e.message); }
+  };
+  const copy = async (txt) => { try { await navigator.clipboard.writeText(txt); flash('Link copiato', true, 1500); } catch { flash('Non riesco a copiare: tieni premuto sul link e copialo.'); } };
+  const setMax = async (l, v) => { v = Math.max(l.used, Math.min(200, v)); if (v === l.max) return; try { await api((t) => SD.links.update(cfg, l.id, { max: v }, t)); l.max = v; renderLinks(); } catch (e) { if (e.message !== 'auth') flash(e.message); } };
+  const card = (l) => {
+    const used = usedBy(l.id), full = l.used >= l.max, pct = Math.min(100, (l.used / l.max) * 100), url = linkUrl(l.id);
+    const nb = bookings.filter((b) => b.link === l.id).length;
+    return h('div', { class: 'card lk-card' + (l.active ? '' : ' off') },
+      h('div', { class: 'lk-h' }, h('div', {}, h('b', {}, l.label || 'Link senza nome'), h('small', {}, `${nb} ${nb === 1 ? 'prenotazione' : 'prenotazioni'}`)),
+        h('span', { class: 'pill ' + (!l.active ? '' : full ? '' : 'on') }, !l.active ? 'Disattivato' : full ? 'Esaurito' : 'Attivo')),
+      h('div', { class: 'lk-n' }, h('b', {}, `${l.used} / ${l.max}`), h('span', {}, 'persone prenotate')),
+      h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${pct}%;background:${full ? 'var(--warn)' : ''}` })),
+      used !== l.used ? h('small', { class: 'mut' }, `Dalle prenotazioni risultano ${used} persone: premi “Ricalcola” per allinearlo.`) : null,
+      h('input', { class: 'lk-url', type: 'text', readonly: true, value: url, 'aria-label': 'Indirizzo del link', onfocus: (e) => e.target.select() }),
+      h('div', { class: 'lk-act' },
+        h('button', { class: 'btn sm pri', type: 'button', onclick: () => copy(url) }, 'Copia link'),
+        h('a', { class: 'btn sm', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent('Prenota il tuo posto per il Snow Day: ' + url) }, ic('chat'), 'WhatsApp'),
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => syncLink(l.id).then(renderLinks) }, 'Ricalcola')),
+      h('div', { class: 'lk-ctl' },
+        h('div', { class: 'step' }, h('span', { class: 'mut' }, 'Posti massimi'), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Meno', onclick: () => setMax(l, l.max - 1) }, '−'), h('b', {}, String(l.max)), h('button', { class: 'btn sm', type: 'button', 'aria-label': 'Più', onclick: () => setMax(l, l.max + 1) }, '+')),
+        h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await api((t) => SD.links.update(cfg, l.id, { active: !l.active }, t)); l.active = !l.active; renderLinks(); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, l.active ? 'Disattiva' : 'Riattiva'),
+        h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { if (!confirm(`Eliminare il link “${l.label || 'senza nome'}”? Chi lo apre non potrà più prenotare. Le prenotazioni già fatte restano.`)) return; try { await api((t) => SD.links.remove(cfg, l.id, t)); links = links.filter((x) => x !== l); renderLinks(); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, 'Elimina')));
+  };
+  $('#v-links').replaceChildren(...[
+    linksErr ? h('div', { class: 'msg err' }, 'Non riesco a leggere i link: ' + linksErr) : null,
+    h('div', { class: 'card' }, h('h2', {}, 'Nuovo link di prenotazione'),
+      h('p', { class: 'mut', style: 'margin:0 0 12px;font-size:13px' }, 'Chi apre il link può prenotare al massimo il numero di persone che scegli. Quando i posti finiscono, il sito mostra solo le informazioni e i tuoi contatti.'),
+      h('div', { class: 'frm' }, h('label', {}, 'Nome (solo per te)'), lab, h('label', {}, 'Numero massimo di persone'), h('div', { class: 'inline' }, max, h('button', { class: 'btn pri', type: 'button', onclick: create }, 'Crea link')))),
+    ...(links.length ? links.map(card) : [h('div', { class: 'card empty' }, linksErr ? '' : 'Nessun link ancora. Crea il primo qui sopra.')])].filter(Boolean));
 }
 
 /* ---------- LISTE ---------- */
