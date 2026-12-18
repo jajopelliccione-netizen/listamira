@@ -106,7 +106,7 @@ function card(b) {
     h('ul', { class: 'ppl' }, b.people.map((p) => h('li', {},
       h('span', { class: 'nm' }, `${p.nome} ${p.cognome}`),
       h('span', { class: 'pkb' }, 'Pacc. ' + p.pacchetto + (p.fascia === 'minorenne' ? ' · minorenne' : p.fascia ? ' · 18+' : '')),
-      h('a', { class: 'tel', href: 'tel:' + p.telefono }, p.telefono),
+      h('a', { class: 'tel', href: 'tel:' + p.telefono }, p.telefono + (p.nascita ? ' · nato/a ' + p.nascita.split('-').reverse().join('/') : '')),
       h('a', { class: 'wa', href: 'https://wa.me/' + waNum(p.telefono), target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp a ' + p.nome }, 'WhatsApp')))),
     b.docs ? h('p', { class: 'docs-ok' }, 'Documenti letti: ' + b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · ')) : '',
     h('div', { class: 'ctl' }, toggle('Pagato', 'pagato'), toggle('Modulo firmato consegnato', 'autorizzazione'),
@@ -124,9 +124,9 @@ const waNum = (t) => { const d = t.replace(/\D/g, ''); return d.startsWith('39')
 /* ---- filtri / ricerca / export ---- */
 $('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('#filters button').forEach((x) => x.setAttribute('aria-selected', x === b)); render(); });
 $('#q').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
-const rows = () => bookings.filter(matches).flatMap((b) => b.people.map((p, i) => [b.ref, when(b.createTime), p.nome, p.cognome, p.telefono, p.fascia || '', p.pacchetto, PK[p.pacchetto] ? PK[p.pacchetto].price : '', i === 0 ? (b.pagato ? 'sì' : 'no') : '', i === 0 ? (b.autorizzazione ? 'sì' : 'no') : '', b.status, b.note || '']));
+const rows = () => bookings.filter(matches).flatMap((b) => b.people.map((p, i) => [b.ref, when(b.createTime), p.nome, p.cognome, p.telefono, p.nascita ? p.nascita.split('-').reverse().join('/') : '', p.fascia || '', p.pacchetto, PK[p.pacchetto] ? PK[p.pacchetto].price : '', i === 0 ? (b.pagato ? 'sì' : 'no') : '', i === 0 ? (b.autorizzazione ? 'sì' : 'no') : '', b.status, b.note || '']));
 $('#csv').addEventListener('click', () => {
-  const head = ['Codice', 'Data prenotazione', 'Nome', 'Cognome', 'Telefono', 'Età', 'Pacchetto', 'Prezzo €', 'Pagato (gruppo)', 'Modulo firmato consegnato (gruppo)', 'Stato', 'Nota'];
+  const head = ['Codice', 'Data prenotazione', 'Nome', 'Cognome', 'Telefono', 'Data di nascita', 'Età', 'Pacchetto', 'Prezzo €', 'Pagato (gruppo)', 'Modulo firmato consegnato (gruppo)', 'Stato', 'Nota'];
   const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
   const csv = '\ufeff' + [head, ...rows()].map((r) => r.map(esc).join(';')).join('\r\n');
   const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'snowday-prenotazioni.csv' });
