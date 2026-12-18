@@ -247,6 +247,8 @@
       h('div', { class: 'todo' }, h('b', {}, 'Ora manca poco, il posto non è ancora tuo finché non consegni:'),
         h('ol', {}, h('li', {}, `i soldi in contanti (${SD.euro(doc.totale)})`), h('li', {}, 'il modulo di adesione stampato, compilato e firmato (per i minorenni firmano i genitori)'), h('li', {}, `al rappresentante di istituto della tua scuola, entro il ${SD.dateIT(ev.deadline)} (fino a esaurimento dei posti)`))),
       h('div', { class: 'forms' }, [...new Set(doc.people.map((p) => p.fascia))].map((f) => h('a', { class: 'btn btn-gold', href: ev.documents[f].sign.pdf, target: '_blank', rel: 'noopener', download: '' }, `Scarica il modulo ${f === 'minorenne' ? 'minorenni' : 'maggiorenni'} (PDF)`))),
+      h('div', { class: 'copies' }, h('b', {}, 'Tieni una copia dei documenti'),
+        [...new Set(doc.people.map((p) => p.fascia))].flatMap((f) => ev.documents[f].read.map((d) => h('a', { class: 'link', href: d.pdf, target: '_blank', rel: 'noopener', download: '' }, `${d.title.split(' ').slice(0, 3).join(' ')} · ${f === 'minorenne' ? 'minorenni' : 'maggiorenni'} (PDF)`)))),
       h('button', { class: 'btn btn-line', type: 'button', onclick: () => location.reload() }, 'Nuova prenotazione'),
     );
     d.querySelector('.tick').innerHTML = tick;
