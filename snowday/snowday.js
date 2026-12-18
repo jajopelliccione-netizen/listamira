@@ -18,7 +18,6 @@
   $('#venue-d').textContent = SD.dateIT(ev.date).toUpperCase();
   document.querySelectorAll('[data-ev="deadline"]').forEach((n) => (n.textContent = SD.dateIT(ev.deadline)));
   document.querySelectorAll('[data-ev="minAge"]').forEach((n) => (n.textContent = ev.minAge));
-  $('#c-age-t').textContent = `Tutti i partecipanti hanno almeno ${ev.minAge} anni.`;
   $('#c-pay-t').textContent = `Ho capito che si paga in contanti e che soldi e modulo di adesione firmato vanno consegnati entro il ${SD.dateIT(ev.deadline)}, fino a esaurimento dei posti.`;
   $('#foot-contact').append('Domande? ', h('a', { href: 'mailto:' + ev.contactEmail }, ev.contactEmail), ' · ', h('a', { href: ev.contactInstagram, rel: 'noopener' }, '@lista.mirai'));
 
@@ -40,8 +39,17 @@
     )));
 
   /* ---- stato del modulo ---- */
-  const blank = () => ({ nome: '', cognome: '', telefono: '', fascia: '', pacchetto: '' });
-  const FASCE = [['maggiorenne', 'Maggiorenne', '18 anni compiuti'], ['minorenne', 'Minorenne', `${ev.minAge}–17 anni`]];
+  const blank = () => ({ nome: '', cognome: '', telefono: '', nascita: '', fascia: '', pacchetto: '' });
+  // età il giorno dell'evento, da una data AAAA-MM-GG
+  const ageOn = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return null;
+    const [y, mo, d] = [+m[1], +m[2], +m[3]]; if (y < 1930 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    const [ey, em, ed] = ev.date.split('-').map(Number);
+    return ey - y - (em < mo || (em === mo && ed < d) ? 1 : 0);
+  };
+  const fasciaOf = (iso) => { const a = ageOn(iso); return a === null || a < ev.minAge ? '' : a >= 18 ? 'maggiorenne' : 'minorenne'; };
+  const ageNote = (iso) => { const a = ageOn(iso); if (a === null) return ''; if (a < 0) return 'Data non valida'; if (a < ev.minAge) return `Servono almeno ${ev.minAge} anni il giorno dell’evento`; return a >= 18 ? 'Maggiorenne · documenti per maggiorenni' : 'Minorenne · firmano i genitori'; };
+  const FASCE = [['maggiorenne'], ['minorenne']];
   let mode = 'solo', people = [blank()], errs = {}, sent = false;
   const peopleBox = $('#people');
 
@@ -68,14 +76,12 @@
         h('div', { class: 'row' },
           field(i, 'nome', 'Nome', 'text', 'Mario', i === 0 ? 'given-name' : 'off'),
           field(i, 'cognome', 'Cognome', 'text', 'Rossi', i === 0 ? 'family-name' : 'off'),
-          h('div', { class: 'full' }, field(i, 'telefono', 'Numero di telefono', 'tel', '333 1234567', i === 0 ? 'tel' : 'off')),
-          h('div', { class: 'f full' + (errs[i + 'fascia'] ? ' bad' : '') },
-            h('span', { class: 'lab' }, 'Età'),
-            h('div', { class: 'fascia', role: 'radiogroup', 'aria-label': 'Età del partecipante ' + (i + 1) },
-              FASCE.map(([v, t, sub]) => h('label', {},
-                h('input', { type: 'radio', name: 'fa' + i, value: v, checked: p.fascia === v, 'data-i': i, 'data-k': 'fascia' }),
-                h('span', { class: 'opt' }, h('b', {}, t), h('span', {}, sub))))),
-            h('div', { class: 'e' }, errs[i + 'fascia'] || '')),
+          field(i, 'telefono', 'Numero di telefono', 'tel', '333 1234567', i === 0 ? 'tel' : 'off'),
+          h('div', { class: 'f' + (errs[i + 'nascita'] ? ' bad' : '') },
+            h('label', { for: `p${i}nascita` }, 'Data di nascita'),
+            h('input', { id: `p${i}nascita`, type: 'date', value: p.nascita, min: '1930-01-01', max: ev.date, 'data-i': i, 'data-k': 'nascita', autocomplete: i === 0 ? 'bday' : 'off', 'aria-invalid': errs[i + 'nascita'] ? 'true' : 'false' }),
+            h('div', { class: 'e' }, errs[i + 'nascita'] || ''),
+            h('div', { class: 'agebadge' + (p.fascia ? ' ok' : ''), id: 'ab' + i }, ageNote(p.nascita))),
           h('div', { class: 'f full' + (e ? ' bad' : '') },
             h('span', { class: 'lab' }, 'Pacchetto'),
             h('div', { class: 'pkg', role: 'radiogroup', 'aria-label': 'Pacchetto del partecipante ' + (i + 1) },
@@ -83,6 +89,7 @@
                 h('input', { type: 'radio', name: 'pk' + i, value: k.id, checked: p.pacchetto === k.id, 'data-i': i, 'data-k': 'pacchetto' }),
                 h('span', { class: 'opt' }, h('i', {}, 'PACCHETTO ' + k.id), h('b', {}, k.price + ' €'), h('span', {}, k.name)))),
             ),
+            h('div', { class: 'pkcap', id: 'pc' + i }, PK[p.pacchetto] ? `${PK[p.pacchetto].name} · ${PK[p.pacchetto].for}` : 'Tocca il pacchetto che vuoi'),
             h('div', { class: 'e' }, e || ''))));
     }));
     $('#group-tools').hidden = mode !== 'gruppo';
@@ -108,8 +115,8 @@
     if (k == null) return;
     people[i][k] = t.value;
     if (errs[i + k]) { delete errs[i + k]; const f = t.closest('.f'); f.classList.remove('bad'); t.setAttribute('aria-invalid', 'false'); }
-    if (k === 'pacchetto') totals();
-    if (k === 'fascia') renderDocs();
+    if (k === 'pacchetto') { totals(); const c = document.getElementById('pc' + i); if (c && PK[t.value]) c.textContent = `${PK[t.value].name} · ${PK[t.value].for}`; }
+    if (k === 'nascita') { people[i].fascia = fasciaOf(t.value); const b = document.getElementById('ab' + i); if (b) { b.textContent = ageNote(t.value); b.classList.toggle('ok', !!people[i].fascia); } renderDocs(); }
   });
   peopleBox.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { people.splice(+b.dataset.rm, 1); errs = {}; render(); } });
   document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => {
@@ -197,11 +204,13 @@
       if (clean(p.nome).length < 2) errs[i + 'nome'] = 'Scrivi il nome';
       if (clean(p.cognome).length < 2) errs[i + 'cognome'] = 'Scrivi il cognome';
       if (!phoneOk(p.telefono)) errs[i + 'telefono'] = 'Numero non valido (solo cifre, es. 333 1234567)';
-      if (!FASCE.some((f) => f[0] === p.fascia)) errs[i + 'fascia'] = 'Scegli maggiorenne o minorenne';
+      const a = ageOn(p.nascita);
+      if (a === null || a < 0) errs[i + 'nascita'] = 'Inserisci la data di nascita';
+      else if (a < ev.minAge) errs[i + 'nascita'] = `Età minima: ${ev.minAge} anni (compiuti entro il giorno dell’evento)`;
       if (!PK[p.pacchetto]) errs[i + 'pacchetto'] = 'Scegli un pacchetto';
     });
     const bad = [];
-    ['age', 'pay', 'priv'].forEach((k) => { const c = $('#c-' + k); const ok = c.checked; c.closest('.check').classList.toggle('bad', !ok); if (!ok) bad.push(k); });
+    ['pay', 'priv'].forEach((k) => { const c = $('#c-' + k); const ok = c.checked; c.closest('.check').classList.toggle('bad', !ok); if (!ok) bad.push(k); });
     const missing = needed().filter((d) => !readDocs.has(d.key)).length;
     $('#docs').classList.toggle('bad', missing > 0);
     return { fields: Object.keys(errs).length, checks: bad.length, docs: missing };
@@ -220,12 +229,17 @@
       if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
-    const list = people.map((p) => ({ nome: clean(p.nome), cognome: clean(p.cognome), telefono: p.telefono.replace(/[\s.\-()]/g, ''), fascia: p.fascia, pacchetto: p.pacchetto }));
+    const list = people.map((p) => ({ nome: clean(p.nome), cognome: clean(p.cognome), telefono: p.telefono.replace(/[\s.\-()]/g, ''), nascita: p.nascita, fascia: fasciaOf(p.nascita), pacchetto: p.pacchetto }));
     const totale = list.reduce((s, p) => s + PK[p.pacchetto].price, 0);
     const doc = { ref: newRef(), people: list, count: list.length, totale, status: 'nuova', pagato: false, autorizzazione: false, note: '', docs: `v${ev.docsVersion}:` + needed().map((d) => d.key).sort().join(',') };
     const btn = $('#send'); btn.disabled = true; btn.textContent = 'Invio in corso…';
     try {
-      await SD.db.create(cfg, doc);
+      try { await SD.db.create(cfg, doc); }
+      catch (e1) {
+        // regole del database non ancora aggiornate alla data di nascita: riprova senza, così la prenotazione non si perde
+        if (e1.status !== 403) throw e1;
+        await SD.db.create(cfg, { ...doc, people: doc.people.map(({ nascita, ...rest }) => rest) });
+      }
       sent = true;
       showDone(doc);
     } catch (err) {

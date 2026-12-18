@@ -50,11 +50,12 @@ service cloud.firestore {
     // Un partecipante valido: nome, cognome, telefono e pacchetto A/B/C.
     function okP(p) {
       return p is map
-        && p.keys().hasOnly(['nome', 'cognome', 'telefono', 'fascia', 'pacchetto'])
-        && p.keys().hasAll(['nome', 'cognome', 'telefono', 'fascia', 'pacchetto'])
+        && p.keys().hasOnly(['nome', 'cognome', 'telefono', 'nascita', 'fascia', 'pacchetto'])
+        && p.keys().hasAll(['nome', 'cognome', 'telefono', 'nascita', 'fascia', 'pacchetto'])
         && p.nome is string && p.nome.size() >= 1 && p.nome.size() <= 40
         && p.cognome is string && p.cognome.size() >= 1 && p.cognome.size() <= 40
         && p.telefono is string && p.telefono.size() >= 8 && p.telefono.size() <= 20
+        && p.nascita is string && p.nascita.size() == 10
         && p.fascia in ['maggiorenne', 'minorenne']
         && p.pacchetto in ['A', 'B', 'C'];
     }
