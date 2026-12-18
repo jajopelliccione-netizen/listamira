@@ -234,7 +234,12 @@
     const doc = { ref: newRef(), people: list, count: list.length, totale, status: 'nuova', pagato: false, autorizzazione: false, note: '', docs: `v${ev.docsVersion}:` + needed().map((d) => d.key).sort().join(',') };
     const btn = $('#send'); btn.disabled = true; btn.textContent = 'Invio in corso…';
     try {
-      await SD.db.create(cfg, doc);
+      try { await SD.db.create(cfg, doc); }
+      catch (e1) {
+        // regole del database non ancora aggiornate alla data di nascita: riprova senza, così la prenotazione non si perde
+        if (e1.status !== 403) throw e1;
+        await SD.db.create(cfg, { ...doc, people: doc.people.map(({ nascita, ...rest }) => rest) });
+      }
       sent = true;
       showDone(doc);
     } catch (err) {
