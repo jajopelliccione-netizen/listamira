@@ -1,0 +1,68 @@
+'use strict';
+/* Snow Day — funzioni condivise (configurazione, Firestore REST, login Firebase).
+   Cartella autonoma: non dipende dal resto del sito, così può stare anche su snowday.listamirai.com. */
+const SD = (() => {
+  const ROOT = new URL('.', document.currentScript.src).href;
+  let cfgP;
+  const config = () => (cfgP ||= fetch(ROOT + 'config.json', { cache: 'no-cache' }).then((r) => r.json()));
+  const COL = 'snowday_bookings';
+
+  /* valori Firestore (stringhe, numeri, booleani, liste di oggetti) */
+  const enc = (v) => {
+    if (typeof v === 'string') return { stringValue: v };
+    if (typeof v === 'boolean') return { booleanValue: v };
+    if (typeof v === 'number') return { integerValue: String(Math.round(v)) };
+    if (Array.isArray(v)) return { arrayValue: { values: v.map(enc) } };
+    return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } };
+  };
+  const dec = (v) => {
+    if ('stringValue' in v) return v.stringValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(dec);
+    if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)]));
+    return null;
+  };
+  const fields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
+  const fromDoc = (d) => ({ id: d.name.split('/').pop(), createTime: d.createTime, ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, dec(v)])) });
+
+  async function call(url, { method = 'GET', body, token, form } = {}) {
+    const res = await fetch(url, {
+      method,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: form || (body === undefined ? undefined : JSON.stringify(body)),
+    });
+    const data = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) { const e = new Error((data && data.error && data.error.message) || 'Errore ' + res.status); e.status = res.status; throw e; }
+    return data;
+  }
+  const base = (c) => `https://firestore.googleapis.com/v1/projects/${c.firebase.projectId}/databases/(default)/documents/${COL}`;
+
+  const db = {
+    create: async (c, data) => fromDoc(await call(`${base(c)}?key=${c.firebase.apiKey}`, { method: 'POST', body: { fields: fields(data) } })),
+    update: (c, id, data, token) => call(`${base(c)}/${encodeURIComponent(id)}?${Object.keys(data).map((k) => 'updateMask.fieldPaths=' + k).join('&')}&key=${c.firebase.apiKey}`, { method: 'PATCH', body: { fields: fields(data) }, token }),
+    remove: (c, id, token) => call(`${base(c)}/${encodeURIComponent(id)}?key=${c.firebase.apiKey}`, { method: 'DELETE', token }),
+    async list(c, token) {
+      let out = [], page = '';
+      do {
+        const d = await call(`${base(c)}?pageSize=300&key=${c.firebase.apiKey}${page}`, { token });
+        out = out.concat((d.documents || []).map(fromDoc));
+        page = d.nextPageToken ? '&pageToken=' + encodeURIComponent(d.nextPageToken) : '';
+      } while (page);
+      return out;
+    },
+  };
+
+  const signIn = (c, email, password) => call(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${c.firebase.apiKey}`, { method: 'POST', body: { email, password, returnSecureToken: true } });
+  async function refreshToken(c, refresh) {
+    const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${c.firebase.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(refresh) });
+    const d = await res.json().catch(() => null);
+    if (!res.ok || !d) throw Object.assign(new Error('refresh'), { status: 401 });
+    return d;
+  }
+
+  const euro = (n) => n.toLocaleString('it-IT') + ' €';
+  const dateIT = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+  return { ROOT, config, db, signIn, refreshToken, euro, dateIT };
+})();
