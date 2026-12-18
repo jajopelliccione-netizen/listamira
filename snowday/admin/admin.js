@@ -358,3 +358,5 @@ async function start() {
   start();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#app').hidden && ui.open == null) load(); });
 })();
+
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
