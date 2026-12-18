@@ -54,3 +54,5 @@ textarea{resize:vertical;margin-top:10px}
 .tog input{accent-color:var(--ok);width:18px;height:18px;margin:0}.tog.on{background:rgba(31,157,99,.2);border-color:var(--ok);color:#9df0c6}
 .ctl select{width:auto;padding:9px 12px;border-radius:999px;font-size:.88rem;margin-left:auto}
 .bk-f{display:flex;gap:10px;justify-content:space-between;margin-top:10px}
+
+.docs-ok{margin:0 0 10px;font-size:.78rem;color:#9df0c6}

@@ -1,5 +1,8 @@
 {
-  "firebase": { "apiKey": "AIzaSyBvz6d5x7v3cuydmv5PICWnfQOBRYfaAfs", "projectId": "mira-903be" },
+  "firebase": {
+    "apiKey": "AIzaSyBvz6d5x7v3cuydmv5PICWnfQOBRYfaAfs",
+    "projectId": "mira-903be"
+  },
   "event": {
     "title": "Snow Day",
     "date": "2027-01-29",
@@ -8,25 +11,92 @@
     "minAge": 14,
     "maxPeople": 10,
     "bookingsOpen": true,
-    "authorizationUrl": "",
     "contactEmail": "listamiraigalilei@gmail.com",
     "contactInstagram": "https://www.instagram.com/lista.mirai",
     "packages": [
       {
-        "id": "A", "name": "Relax & Après-ski", "price": 45,
+        "id": "A",
+        "name": "Relax & Après-ski",
+        "price": 45,
         "for": "Per chi non scia e vuole godersi la neve e la festa",
-        "items": ["Pullman andata e ritorno", "Biglietto seggiovia per salire alla baita del DJ set", "DJ set"]
+        "items": [
+          "Pullman andata e ritorno",
+          "Biglietto seggiovia per salire alla baita del DJ set",
+          "DJ set"
+        ]
       },
       {
-        "id": "B", "name": "Sci con la tua attrezzatura", "price": 85,
+        "id": "B",
+        "name": "Sci con la tua attrezzatura",
+        "price": 85,
         "for": "Per chi vuole sciare e ha già l’attrezzatura",
-        "items": ["Pullman andata e ritorno", "Skipass giornaliero con assicurazione (obbligatoria per legge)", "Accesso al DJ set"]
+        "items": [
+          "Pullman andata e ritorno",
+          "Skipass giornaliero con assicurazione (obbligatoria per legge)",
+          "Accesso al DJ set"
+        ]
       },
       {
-        "id": "C", "name": "Tutto incluso", "price": 120, "best": true,
+        "id": "C",
+        "name": "Tutto incluso",
+        "price": 120,
+        "best": true,
         "for": "Per chi vuole sciare tutto il giorno ma non ha l’attrezzatura (sci/snowboard e casco)",
-        "items": ["Pullman privato andata e ritorno", "Skipass con assicurazione", "Noleggio sci o snowboard + casco per tutta la giornata"]
+        "items": [
+          "Pullman privato andata e ritorno",
+          "Skipass con assicurazione",
+          "Noleggio sci o snowboard + casco per tutta la giornata"
+        ]
       }
-    ]
+    ],
+    "docsVersion": "2026-12-18",
+    "documents": {
+      "maggiorenne": {
+        "label": "Maggiorenni (18 anni compiuti)",
+        "read": [
+          {
+            "id": "L",
+            "title": "Lettera di adesione e impegno",
+            "file": "documenti/lettera-maggiorenni.html",
+            "pdf": "documenti/lettera-maggiorenni.pdf"
+          },
+          {
+            "id": "R",
+            "title": "Dichiarazione di assunzione del rischio ed esonero di responsabilità",
+            "file": "documenti/liberatoria-maggiorenni.html",
+            "pdf": "documenti/liberatoria-maggiorenni.pdf"
+          }
+        ],
+        "sign": {
+          "title": "Modulo di adesione da stampare e firmare",
+          "pdf": "documenti/modulo-adesione-maggiorenni.pdf",
+          "docx": "documenti/modulo-adesione-maggiorenni.docx"
+        },
+        "short": "Maggiorenne"
+      },
+      "minorenne": {
+        "label": "Minorenni (14–17 anni, firmano i genitori)",
+        "read": [
+          {
+            "id": "L",
+            "title": "Lettera di adesione e impegno",
+            "file": "documenti/lettera-minorenni.html",
+            "pdf": "documenti/lettera-minorenni.pdf"
+          },
+          {
+            "id": "R",
+            "title": "Dichiarazione di assunzione del rischio ed esonero di responsabilità",
+            "file": "documenti/liberatoria-minorenni.html",
+            "pdf": "documenti/liberatoria-minorenni.pdf"
+          }
+        ],
+        "sign": {
+          "title": "Modulo di adesione da stampare e firmare",
+          "pdf": "documenti/modulo-adesione-minorenni.pdf",
+          "docx": "documenti/modulo-adesione-minorenni.docx"
+        },
+        "short": "Minorenne"
+      }
+    }
   }
 }

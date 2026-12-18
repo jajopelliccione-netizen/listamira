@@ -50,11 +50,12 @@ service cloud.firestore {
     // Un partecipante valido: nome, cognome, telefono e pacchetto A/B/C.
     function okP(p) {
       return p is map
-        && p.keys().hasOnly(['nome', 'cognome', 'telefono', 'pacchetto'])
-        && p.keys().hasAll(['nome', 'cognome', 'telefono', 'pacchetto'])
+        && p.keys().hasOnly(['nome', 'cognome', 'telefono', 'fascia', 'pacchetto'])
+        && p.keys().hasAll(['nome', 'cognome', 'telefono', 'fascia', 'pacchetto'])
         && p.nome is string && p.nome.size() >= 1 && p.nome.size() <= 40
         && p.cognome is string && p.cognome.size() >= 1 && p.cognome.size() <= 40
         && p.telefono is string && p.telefono.size() >= 8 && p.telefono.size() <= 20
+        && p.fascia in ['maggiorenne', 'minorenne']
         && p.pacchetto in ['A', 'B', 'C'];
     }
 
@@ -64,13 +65,15 @@ service cloud.firestore {
 
       // chiunque può prenotare (da 1 a 10 persone), ma solo con dati validi e senza poter impostare pagato/stato
       allow create: if
-        request.resource.data.keys().hasOnly(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note'])
-        && request.resource.data.keys().hasAll(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note'])
+        request.resource.data.keys().hasOnly(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
+        && request.resource.data.keys().hasAll(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
         && request.resource.data.ref is string && request.resource.data.ref.size() == 9
         && request.resource.data.status == 'nuova'
         && request.resource.data.pagato == false
         && request.resource.data.autorizzazione == false
         && request.resource.data.note == ''
+        // documenti letti obbligatoriamente prima dell'invio (es. «v2026-12-18:maggiorenne-L,maggiorenne-R»)
+        && request.resource.data.docs is string && request.resource.data.docs.size() >= 10 && request.resource.data.docs.size() <= 120
         && request.resource.data.totale is int && request.resource.data.totale > 0 && request.resource.data.totale <= 1200
         && request.resource.data.people is list
         && request.resource.data.people.size() >= 1 && request.resource.data.people.size() <= 10

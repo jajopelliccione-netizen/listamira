@@ -84,7 +84,7 @@ function render() {
     kp(persone, 'persone'), kp(live.length, 'prenotazioni'),
     kp(SD.euro(incassato), 'incassato', 'gold'), kp(SD.euro(atteso - incassato), 'da incassare'),
     ...Object.values(PK).map((p) => kp(byPk[p.id] || 0, `Pacchetto ${p.id}`, 'pk')),
-    kp(live.filter((b) => !b.autorizzazione).reduce((s, b) => s + b.people.length, 0), 'senza autorizzazione'));
+    kp(live.filter((b) => !b.autorizzazione).reduce((s, b) => s + b.people.length, 0), 'senza modulo firmato'));
   const list = bookings.filter(matches);
   $('#count').textContent = `${list.length} ${list.length === 1 ? 'prenotazione' : 'prenotazioni'}`;
   $('#list').replaceChildren(...(list.length ? list.map(card) : [h('p', { class: 'empty' }, bookings.length ? 'Nessuna prenotazione con questo filtro.' : 'Ancora nessuna prenotazione.')]));
@@ -105,10 +105,11 @@ function card(b) {
       h('div', { class: 'bk-tot' }, h('b', {}, SD.euro(tot)), h('small', {}, b.people.length + (b.people.length === 1 ? ' persona' : ' persone')))),
     h('ul', { class: 'ppl' }, b.people.map((p) => h('li', {},
       h('span', { class: 'nm' }, `${p.nome} ${p.cognome}`),
-      h('span', { class: 'pkb' }, 'Pacc. ' + p.pacchetto),
+      h('span', { class: 'pkb' }, 'Pacc. ' + p.pacchetto + (p.fascia === 'minorenne' ? ' · minorenne' : p.fascia ? ' · 18+' : '')),
       h('a', { class: 'tel', href: 'tel:' + p.telefono }, p.telefono),
       h('a', { class: 'wa', href: 'https://wa.me/' + waNum(p.telefono), target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp a ' + p.nome }, 'WhatsApp')))),
-    h('div', { class: 'ctl' }, toggle('Pagato', 'pagato'), toggle('Autorizzazione consegnata', 'autorizzazione'),
+    b.docs ? h('p', { class: 'docs-ok' }, 'Documenti letti: ' + b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · ')) : '',
+    h('div', { class: 'ctl' }, toggle('Pagato', 'pagato'), toggle('Modulo firmato consegnato', 'autorizzazione'),
       h('select', { 'aria-label': 'Stato', onchange: (e) => save({ status: e.target.value }) }, ['nuova', 'confermata', 'annullata'].map((s) => h('option', { value: s, selected: b.status === s }, s[0].toUpperCase() + s.slice(1))))),
     note,
     h('div', { class: 'bk-f' },
@@ -123,9 +124,9 @@ const waNum = (t) => { const d = t.replace(/\D/g, ''); return d.startsWith('39')
 /* ---- filtri / ricerca / export ---- */
 $('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('#filters button').forEach((x) => x.setAttribute('aria-selected', x === b)); render(); });
 $('#q').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
-const rows = () => bookings.filter(matches).flatMap((b) => b.people.map((p, i) => [b.ref, when(b.createTime), p.nome, p.cognome, p.telefono, p.pacchetto, PK[p.pacchetto] ? PK[p.pacchetto].price : '', i === 0 ? (b.pagato ? 'sì' : 'no') : '', i === 0 ? (b.autorizzazione ? 'sì' : 'no') : '', b.status, b.note || '']));
+const rows = () => bookings.filter(matches).flatMap((b) => b.people.map((p, i) => [b.ref, when(b.createTime), p.nome, p.cognome, p.telefono, p.fascia || '', p.pacchetto, PK[p.pacchetto] ? PK[p.pacchetto].price : '', i === 0 ? (b.pagato ? 'sì' : 'no') : '', i === 0 ? (b.autorizzazione ? 'sì' : 'no') : '', b.status, b.note || '']));
 $('#csv').addEventListener('click', () => {
-  const head = ['Codice', 'Data prenotazione', 'Nome', 'Cognome', 'Telefono', 'Pacchetto', 'Prezzo €', 'Pagato (gruppo)', 'Autorizzazione (gruppo)', 'Stato', 'Nota'];
+  const head = ['Codice', 'Data prenotazione', 'Nome', 'Cognome', 'Telefono', 'Età', 'Pacchetto', 'Prezzo €', 'Pagato (gruppo)', 'Modulo firmato consegnato (gruppo)', 'Stato', 'Nota'];
   const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
   const csv = '\ufeff' + [head, ...rows()].map((r) => r.map(esc).join(';')).join('\r\n');
   const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'snowday-prenotazioni.csv' });

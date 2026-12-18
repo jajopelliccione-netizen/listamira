@@ -1,0 +1,31 @@
+# Da incollare nel repo "snowday" come .github/workflows/pubblica.yml
+# Pubblica la cartella snowday/ del repo listamira su snowday.listamirai.com.
+name: Pubblica Snow Day
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'   # si aggiorna da solo ogni mezz'ora
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jajopelliccione-netizen/listamira
+          ref: claude/listamira-site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: snowday
+      - id: deployment
+        uses: actions/deploy-pages@v4

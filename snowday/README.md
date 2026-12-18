@@ -14,8 +14,10 @@ Le prenotazioni finiscono in Firestore, collezione `snowday_bookings`. Le regole
 (tenendo la tua email admin già presente).
 
 ## Dominio snowday.listamirai.com
-GitHub Pages ammette un solo dominio per repo, quindi serve un repo separato:
-1. nuovo repo con il contenuto di questa cartella nella radice, più un file `CNAME` con `snowday.listamirai.com`;
-2. Settings → Pages → deploy dal branch principale;
-3. nel DNS di listamirai.com un record `CNAME`: `snowday` → `jajopelliccione-netizen.github.io`;
-4. in Pages spunta "Enforce HTTPS" quando diventa disponibile.
+GitHub Pages ammette un solo dominio per repo. Per questo c'è un secondo repo (`snowday`) che contiene solo il
+workflow `pages-workflow.yml` e ripubblica questa cartella ogni mezz'ora (o subito con "Run workflow").
+Così si modifica tutto qui e il sottodominio si aggiorna da solo. DNS: record `CNAME` `snowday` → `jajopelliccione-netizen.github.io`.
+
+## Documenti
+I testi da leggere (lettere e liberatorie) sono in `documenti/*.html` (+ PDF); i moduli da stampare in `documenti/modulo-adesione-*.pdf|docx`.
+Prima di inviare la prenotazione ogni utente deve leggerli fino in fondo (maggiorenni e/o minorenni, secondo i partecipanti).

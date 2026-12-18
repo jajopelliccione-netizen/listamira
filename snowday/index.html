@@ -86,6 +86,12 @@
             <p class="small" id="limit" hidden></p>
           </div>
 
+          <section class="docs" id="docs" aria-labelledby="docs-h">
+            <h3 id="docs-h">Documenti da leggere <span class="req">obbligatorio</span></h3>
+            <p class="small">Prima di inviare devi leggere, fino in fondo, i documenti qui sotto. Sono quelli che poi firmi nel modulo di adesione.</p>
+            <div id="docs-list"></div>
+          </section>
+
           <div class="total" aria-live="polite">
             <div id="total-lines"></div>
             <div class="total-sum"><span>Totale</span><b id="total">0 €</b></div>
@@ -114,15 +120,17 @@
           <li>Pasti e lezioni di sci non sono inclusi.</li>
           <li>Età minima: <b data-ev="minAge">14</b> anni.</li>
           <li>Si paga tutto al momento dell’iscrizione, in contanti (con ricevuta, se la vuoi).</li>
-          <li>Soldi e autorizzazione cartacea vanno consegnati entro il <b data-ev="deadline">14 gennaio</b>, fino a esaurimento dei posti.</li>
+          <li>Soldi e modulo di adesione firmato vanno consegnati entro il <b data-ev="deadline">14 gennaio</b>, fino a esaurimento dei posti.</li>
         </ul>
-        <a class="btn btn-violet" id="auth-btn" href="#" hidden download>Scarica l’autorizzazione</a>
-        <p class="small center" id="auth-note">L’autorizzazione cartacea ti viene consegnata dal rappresentante di istituto.</p>
+        <div class="docs-box" id="docs-box">
+          <h3 class="mini" style="margin-top:6px">Documenti</h3>
+          <div id="docs-static"></div>
+        </div>
         <h3 class="mini">Come funziona</h3>
         <ol class="steps">
-          <li><b>Prenoti qui</b> e ricevi il tuo codice.</li>
-          <li><b>Stampi e fai firmare</b> l’autorizzazione.</li>
-          <li><b>Consegni soldi e autorizzazione</b> al rappresentante di istituto della tua scuola, entro il <span data-ev="deadline">14 gennaio</span>.</li>
+          <li><b>Prenoti qui</b>, leggi i documenti e ricevi il tuo codice.</li>
+          <li><b>Stampi e firmi</b> il modulo di adesione (per i minorenni firmano i genitori).</li>
+          <li><b>Consegni soldi e modulo firmato</b> al rappresentante di istituto della tua scuola, entro il <span data-ev="deadline">14 gennaio</span>.</li>
         </ol>
         <p class="venue"><span class="venue-d" id="venue-d">29 GENNAIO</span><span class="venue-p">OVINDOLI</span><span class="venue-s">ABRUZZO</span></p>
       </div>
@@ -135,6 +143,21 @@
       <p><b>Astra Events</b> in collaborazione con <b>ITIS Galileo Galilei</b> e la lista <b>Mirai</b>.<br><span id="foot-contact"></span></p>
     </div>
   </footer>
+
+  <div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rd-title">
+    <div class="reader-box">
+      <header class="rd-h">
+        <div><small id="rd-kind"></small><h2 id="rd-title"></h2></div>
+        <button type="button" class="rd-x" id="rd-close" aria-label="Chiudi">✕</button>
+      </header>
+      <div class="rd-prog"><i id="rd-bar"></i></div>
+      <div class="rd-body" id="rd-body" tabindex="0"></div>
+      <footer class="rd-f">
+        <a class="link" id="rd-pdf" href="#" target="_blank" rel="noopener">Scarica il PDF</a>
+        <button type="button" class="btn btn-gold" id="rd-ok" disabled>Scorri fino in fondo per continuare</button>
+      </footer>
+    </div>
+  </div>
 
   <div class="sticky-cta" id="sticky" hidden><a class="btn btn-gold" href="#prenota">Prenota il tuo posto</a></div>
 
