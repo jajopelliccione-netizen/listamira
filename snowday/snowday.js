@@ -89,6 +89,7 @@
                 h('input', { type: 'radio', name: 'pk' + i, value: k.id, checked: p.pacchetto === k.id, 'data-i': i, 'data-k': 'pacchetto' }),
                 h('span', { class: 'opt' }, h('i', {}, 'PACCHETTO ' + k.id), h('b', {}, k.price + ' €'), h('span', {}, k.name)))),
             ),
+            h('div', { class: 'pkcap', id: 'pc' + i }, PK[p.pacchetto] ? `${PK[p.pacchetto].name} · ${PK[p.pacchetto].for}` : 'Tocca il pacchetto che vuoi'),
             h('div', { class: 'e' }, e || ''))));
     }));
     $('#group-tools').hidden = mode !== 'gruppo';
@@ -114,7 +115,7 @@
     if (k == null) return;
     people[i][k] = t.value;
     if (errs[i + k]) { delete errs[i + k]; const f = t.closest('.f'); f.classList.remove('bad'); t.setAttribute('aria-invalid', 'false'); }
-    if (k === 'pacchetto') totals();
+    if (k === 'pacchetto') { totals(); const c = document.getElementById('pc' + i); if (c && PK[t.value]) c.textContent = `${PK[t.value].name} · ${PK[t.value].for}`; }
     if (k === 'nascita') { people[i].fascia = fasciaOf(t.value); const b = document.getElementById('ab' + i); if (b) { b.textContent = ageNote(t.value); b.classList.toggle('ok', !!people[i].fascia); } renderDocs(); }
   });
   peopleBox.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { people.splice(+b.dataset.rm, 1); errs = {}; render(); } });

@@ -179,6 +179,13 @@ function openSheet(id) { ui.open = id; $('#scrim').hidden = false; $('#sheet').h
 function closeSheet() { ui.open = null; $('#scrim').hidden = true; $('#sheet').hidden = true; document.body.style.overflow = ''; }
 $('#scrim').addEventListener('click', closeSheet);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+function swipeClose() {
+  const sh = $('#sheet'); let y0 = null, dy = 0;
+  sh.addEventListener('touchstart', (e) => { if (e.target.closest('.sh-h') && innerWidth < 900) { y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; } }, { passive: true });
+  sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  sh.addEventListener('touchend', () => { if (y0 == null) return; sh.style.transition = ''; sh.style.transform = ''; if (dy > 90) closeSheet(); y0 = null; });
+}
+swipeClose();
 function renderSheet() {
   const b = bookings.find((x) => x.id === ui.open); if (!b) return closeSheet();
   const sw = (label, sub, key) => h('button', { class: 'sw', role: 'switch', 'aria-checked': !!b[key], type: 'button', onclick: () => save(b, { [key]: !b[key] }) }, h('span', {}, h('b', {}, label), h('small', {}, sub)), h('span', { class: 'tg' }));
@@ -216,7 +223,9 @@ const yesno = (v) => (v ? 'sì' : 'no');
 function renderLists() {
   const all = people().sort(byName);
   const tabs = h('div', { class: 'segtop' }, LISTS.map(([id, t]) => h('button', { class: 'fc', 'aria-pressed': ui.list === id, onclick: () => { ui.list = id; renderLists(); } }, t)));
-  const tbl = (rows, cols) => h('div', { class: 'card scroll-x' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), cols.map((c) => h('th', {}, c[0])))), h('tbody', {}, rows.map((p, i) => h('tr', {}, h('td', { class: 'n' }, String(i + 1)), cols.map((c) => h('td', { class: 'num' }, c[1](p))))))));
+  const mrows = (rows, meta, right) => h('div', { class: 'list mlist' }, rows.map((p) => h('div', { class: 'row', style: 'cursor:default' },
+    h('span', { class: 'av' }, initials(p)), h('span', { class: 'rm' }, h('b', {}, `${p.cognome} ${p.nome}`), h('small', {}, meta(p))), h('span', { class: 'rr' }, right(p)))));
+  const tbl = (rows, cols, m) => h('div', {}, h('div', { class: 'card scroll-x tblwrap' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), cols.map((c) => h('th', {}, c[0])))), h('tbody', {}, rows.map((p, i) => h('tr', {}, h('td', { class: 'n' }, String(i + 1)), cols.map((c) => h('td', { class: 'num' }, c[1](p)))))))), m ? mrows(rows, m[0], m[1]) : null);
   const phone = (p) => h('a', { href: 'tel:' + p.telefono, style: 'color:inherit' }, p.telefono);
   const nm = (p) => h('b', {}, `${p.cognome} ${p.nome}`);
   const pk = (p) => h('span', { class: 'badge' }, p.pacchetto);
@@ -224,21 +233,21 @@ function renderLists() {
   let body, title, rows4csv;
   if (ui.list === 'pullman') {
     title = `Elenco per il pullman · ${all.length} persone`;
-    body = tbl(all, [['Cognome e nome', nm], ['Telefono', phone], ['Pacc.', pk], ['Età', (p) => (p.fascia === 'minorenne' ? 'min.' : 'magg.')], ['Pagato', (p) => ok(p.b.pagato)], ['Modulo', (p) => ok(p.b.autorizzazione)], ['Presente', () => h('span', { class: 'box' })]]);
+    body = tbl(all, [['Cognome e nome', nm], ['Telefono', phone], ['Pacc.', pk], ['Età', (p) => (p.fascia === 'minorenne' ? 'min.' : 'magg.')], ['Pagato', (p) => ok(p.b.pagato)], ['Modulo', (p) => ok(p.b.autorizzazione)], ['Presente', () => h('span', { class: 'box' })]], [(p) => `${p.telefono} · Pacc. ${p.pacchetto} · ${p.fascia === 'minorenne' ? 'minorenne' : 'maggiorenne'}`, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.b.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.b.autorizzazione ? ' on' : '') }, 'Modulo'))]);
     rows4csv = [['Cognome', 'Nome', 'Telefono', 'Nascita', 'Pacchetto', 'Età', 'Pagato', 'Modulo', 'Codice'], ...all.map((p) => [p.cognome, p.nome, p.telefono, dob(p), p.pacchetto, p.fascia, yesno(p.b.pagato), yesno(p.b.autorizzazione), p.b.ref])];
   } else if (ui.list === 'pacchetti') {
     title = 'Persone per pacchetto';
-    body = h('div', {}, Object.values(PK).map((k) => { const rs = all.filter((p) => p.pacchetto === k.id); return h('div', { class: 'group' }, h('div', { class: 'lhead' }, h('b', {}, `Pacchetto ${k.id} · ${k.name}`), h('span', {}, `${rs.length} persone · ${euro(rs.length * k.price)}`)), rs.length ? tbl(rs, [['Cognome e nome', nm], ['Telefono', phone], ['Pagato', (p) => ok(p.b.pagato)], ['Modulo', (p) => ok(p.b.autorizzazione)]]) : h('div', { class: 'card mut' }, 'Nessuno.')); }));
+    body = h('div', {}, Object.values(PK).map((k) => { const rs = all.filter((p) => p.pacchetto === k.id); return h('div', { class: 'group' }, h('div', { class: 'lhead' }, h('b', {}, `Pacchetto ${k.id} · ${k.name}`), h('span', {}, `${rs.length} persone · ${euro(rs.length * k.price)}`)), rs.length ? tbl(rs, [['Cognome e nome', nm], ['Telefono', phone], ['Pagato', (p) => ok(p.b.pagato)], ['Modulo', (p) => ok(p.b.autorizzazione)]], [(p) => p.telefono, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.b.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.b.autorizzazione ? ' on' : '') }, 'Modulo'))]) : h('div', { class: 'card mut' }, 'Nessuno.')); }));
     rows4csv = [['Pacchetto', 'Cognome', 'Nome', 'Telefono', 'Pagato', 'Modulo'], ...all.sort((a, b) => a.pacchetto.localeCompare(b.pacchetto)).map((p) => [p.pacchetto, p.cognome, p.nome, p.telefono, yesno(p.b.pagato), yesno(p.b.autorizzazione)])];
   } else if (ui.list === 'minorenni') {
     const rs = all.filter((p) => p.fascia === 'minorenne');
     title = `Minorenni · ${rs.length}`;
-    body = rs.length ? tbl(rs, [['Cognome e nome', nm], ['Nascita', dob], ['Età', (p) => (ageOf(p) ?? '—') + ' anni'], ['Telefono', phone], ['Modulo genitori', (p) => ok(p.b.autorizzazione)]]) : h('div', { class: 'card mut' }, 'Nessun minorenne.');
+    body = rs.length ? tbl(rs, [['Cognome e nome', nm], ['Nascita', dob], ['Età', (p) => (ageOf(p) ?? '—') + ' anni'], ['Telefono', phone], ['Modulo genitori', (p) => ok(p.b.autorizzazione)]], [(p) => `${dob(p)} · ${ageOf(p) ?? '—'} anni · ${p.telefono}`, (p) => h('span', { class: 'pill' + (p.b.autorizzazione ? ' on' : '') }, 'Modulo')]) : h('div', { class: 'card mut' }, 'Nessun minorenne.');
     rows4csv = [['Cognome', 'Nome', 'Nascita', 'Telefono', 'Modulo'], ...rs.map((p) => [p.cognome, p.nome, dob(p), p.telefono, yesno(p.b.autorizzazione)])];
   } else {
     const rs = all.filter((p) => p.pacchetto === 'C');
     title = `Noleggio sci/snowboard (pacchetto C) · ${rs.length}`;
-    body = rs.length ? tbl(rs, [['Cognome e nome', nm], ['Telefono', phone], ['Altezza', () => h('span', { class: 'blank' })], ['Peso', () => h('span', { class: 'blank' })], ['Scarpe', () => h('span', { class: 'blank' })], ['Sci/Snow', () => h('span', { class: 'blank' })]]) : h('div', { class: 'card mut' }, 'Nessuno ha il pacchetto C.');
+    body = rs.length ? tbl(rs, [['Cognome e nome', nm], ['Telefono', phone], ['Altezza', () => h('span', { class: 'blank' })], ['Peso', () => h('span', { class: 'blank' })], ['Scarpe', () => h('span', { class: 'blank' })], ['Sci/Snow', () => h('span', { class: 'blank' })]], [(p) => p.telefono, () => h('span', { class: 'badge' }, 'C')]) : h('div', { class: 'card mut' }, 'Nessuno ha il pacchetto C.');
     rows4csv = [['Cognome', 'Nome', 'Telefono', 'Altezza', 'Peso', 'Scarpe', 'Sci/Snow'], ...rs.map((p) => [p.cognome, p.nome, p.telefono, '', '', '', ''])];
   }
   $('#v-lists').replaceChildren(tabs,
@@ -277,6 +286,8 @@ function renderTools() {
         h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Elenchi stampabili'), h('small', {}, 'Pullman, pacchetti, minorenni, noleggio')), h('button', { class: 'btn sm', onclick: () => go('lists') }, 'Apri')))),
     h('div', { class: 'card' }, h('h2', {}, 'Impostazioni'),
       h('div', { class: 'frm' }, h('label', {}, 'Posti totali disponibili (solo per te, salvato su questo dispositivo)'), h('div', { class: 'inline' }, capIn, h('button', { class: 'btn sm pri', type: 'button', onclick: () => { LS('cap', String(Math.max(0, Number(capIn.value) || 0))); flash('Salvato', true, 1500); renderTools(); } }, 'Salva')))),
+    h('div', { class: 'card' }, h('h2', {}, 'Installa come app'),
+      h('div', { class: 'tip' }, h('span', {}, h('b', {}, 'iPhone: '), 'apri questa pagina in Safari, tocca Condividi e poi “Aggiungi alla schermata Home”. Android: menu ⋮ → “Installa app”. Si apre a schermo intero, come un’app.'))),
     h('div', { class: 'card' }, h('h2', {}, 'Account e link'),
       h('div', { class: 'tl' },
         h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Pagina di prenotazione'), h('small', {}, 'Quella che vedono gli studenti')), h('a', { class: 'btn sm', href: '../', target: '_blank', rel: 'noopener' }, 'Apri')),
