@@ -281,3 +281,8 @@ a,button,label,input,select,textarea{touch-action:manipulation}
 }
 .hscroll-hint{display:none;text-align:center;color:var(--lav);font-size:.8rem;margin-top:-6px}
 @media(max-width:859px){.hscroll-hint{display:block}}
+
+/* spazi più stretti: niente vuoti tra la testata e le sezioni */
+.hero-body{padding-bottom:12px}
+#cose.sec{padding-top:26px}
+@media(max-width:859px){.sec{padding:34px 0}.sec-pk{padding-top:28px}.hero-body .when{margin-bottom:18px}.kicker{margin-bottom:12px}}
