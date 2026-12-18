@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Snow Day — La tua scuola sulla neve · Ovindoli 29 gennaio</title>
+  <meta name="description" content="Snow Day: una giornata intera sulla neve a Ovindoli con l’ITIS Galileo Galilei. Pullman, skipass, noleggio e DJ set in baita. Prenota il tuo posto, da solo o in gruppo.">
+  <meta name="theme-color" content="#100547">
+  <meta property="og:title" content="Snow Day — La tua scuola sulla neve">
+  <meta property="og:description" content="29 gennaio · Ovindoli (AQ). Pullman, skipass, noleggio e DJ set in baita. Prenota il tuo posto.">
+  <meta property="og:image" content="img/hero.jpg">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="snowday.css?v=1">
+</head>
+<body>
+  <a class="skip" href="#prenota">Vai alla prenotazione</a>
+
+  <header class="hero" id="top">
+    <img class="hero-img" src="img/hero.jpg" width="1200" height="616" alt="Astra e lista Mirai presentano Snow Day — ITIS Galileo Galilei">
+    <div class="hero-body wrap">
+      <p class="kicker">La tua scuola sulla neve</p>
+      <div class="when">
+        <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v3M17 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><b id="ev-date">29 gennaio</b></span>
+        <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><b>Ovindoli</b> (AQ)</span>
+        <span class="chip" id="count" hidden></span>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-gold" href="#prenota">Prenota il tuo posto</a>
+        <a class="btn btn-ghost" href="#pacchetti">Vedi i pacchetti</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="sec" id="cose">
+      <div class="wrap two">
+        <div>
+          <h2 class="h">Cos’è</h2>
+          <p class="big">Una giornata intera sulla neve con la tua scuola.</p>
+          <p>Si parte insieme in pullman la mattina e si arriva sugli impianti di Ovindoli. Con la cabinovia si sale fino alla baita. Chi vuole scia o va in snowboard, chi preferisce si gode il panorama. Poi tutti in baita: musica, DJ set e atmosfera da discoteca sulla neve, l’après-ski.</p>
+          <p class="zero"><b>Zero code.</b> Biglietti, skipass e noleggi ti vengono consegnati appena sceso dal pullman, senza fare la fila in biglietteria.</p>
+        </div>
+        <div>
+          <h2 class="h">Programma</h2>
+          <ol class="tl">
+            <li><time>7:00</time><span>Partenza vicino alla scuola <small>(circa)</small><em>Il viaggio dura circa 2 ore e mezza</em></span></li>
+            <li><time>10:30</time><span>Arrivo agli impianti di Ovindoli <small>(circa)</small><em>Con la cabinovia si sale fino alla baita</em></span></li>
+            <li><time>14:00</time><span>DJ set in baita<em>Musica e après-ski sulla neve</em></span></li>
+            <li><time>17:00</time><span>Partenza da Ovindoli <small>(circa)</small><em>Gli impianti chiudono alle 16:30</em></span></li>
+            <li><time>19:00</time><span>Ritorno al punto di partenza <small>(circa)</small></span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec sec-pk" id="pacchetti">
+      <div class="wrap">
+        <h2 class="h center">Scegli il tuo pacchetto</h2>
+        <div class="pk-grid" id="pk-grid" aria-live="polite"></div>
+        <p class="note-center">Pasti e lezioni di sci non sono inclusi.</p>
+      </div>
+    </section>
+
+    <div class="scene" aria-hidden="true"><img src="img/scene.jpg" width="1200" height="676" alt="" loading="lazy"></div>
+
+    <section class="snow" id="prenota">
+      <div class="wrap narrow">
+        <h2 class="h dark center">Prenota</h2>
+        <p class="lead-dark center">Da solo o in gruppo: compila i dati di ogni partecipante e scegli il suo pacchetto.</p>
+
+        <div id="closed" class="alert warn" hidden></div>
+
+        <form id="form" novalidate autocomplete="on">
+          <div class="mode" role="radiogroup" aria-label="Per chi prenoti">
+            <button type="button" role="radio" class="mode-btn" data-mode="solo" aria-checked="true"><b>Solo per me</b><span>1 persona</span></button>
+            <button type="button" role="radio" class="mode-btn" data-mode="gruppo" aria-checked="false"><b>Per più persone</b><span>amici, classe, gruppo</span></button>
+          </div>
+
+          <div id="people"></div>
+
+          <div class="group-tools" id="group-tools" hidden>
+            <button type="button" class="btn btn-line" id="add">+ Aggiungi partecipante</button>
+            <button type="button" class="link" id="same">Stesso pacchetto del primo per tutti</button>
+            <p class="small" id="limit" hidden></p>
+          </div>
+
+          <div class="total" aria-live="polite">
+            <div id="total-lines"></div>
+            <div class="total-sum"><span>Totale</span><b id="total">0 €</b></div>
+          </div>
+
+          <fieldset class="checks">
+            <legend class="sr">Conferme</legend>
+            <label class="check"><input type="checkbox" id="c-age"> <span id="c-age-t"></span></label>
+            <label class="check"><input type="checkbox" id="c-pay"> <span id="c-pay-t"></span></label>
+            <label class="check"><input type="checkbox" id="c-priv"> <span>Acconsento a usare questi dati (nome, cognome, telefono) solo per organizzare il Snow Day.</span></label>
+          </fieldset>
+
+          <input type="text" name="sito" id="hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div id="form-err" class="alert err" role="alert" hidden></div>
+          <button class="btn btn-gold btn-lg" id="send" type="submit">Invia la prenotazione</button>
+        </form>
+
+        <div id="done" class="done" hidden tabindex="-1"></div>
+      </div>
+    </section>
+
+    <section class="snow snow-2" id="info">
+      <div class="wrap narrow">
+        <h2 class="h dark center">Da sapere</h2>
+        <ul class="know">
+          <li>Pasti e lezioni di sci non sono inclusi.</li>
+          <li>Età minima: <b data-ev="minAge">14</b> anni.</li>
+          <li>Si paga tutto al momento dell’iscrizione, in contanti (con ricevuta, se la vuoi).</li>
+          <li>Soldi e autorizzazione cartacea vanno consegnati entro il <b data-ev="deadline">14 gennaio</b>, fino a esaurimento dei posti.</li>
+        </ul>
+        <a class="btn btn-violet" id="auth-btn" href="#" hidden download>Scarica l’autorizzazione</a>
+        <p class="small center" id="auth-note">L’autorizzazione cartacea ti viene consegnata dal rappresentante di istituto.</p>
+        <h3 class="mini">Come funziona</h3>
+        <ol class="steps">
+          <li><b>Prenoti qui</b> e ricevi il tuo codice.</li>
+          <li><b>Stampi e fai firmare</b> l’autorizzazione.</li>
+          <li><b>Consegni soldi e autorizzazione</b> al rappresentante di istituto della tua scuola, entro il <span data-ev="deadline">14 gennaio</span>.</li>
+        </ol>
+        <p class="venue"><span class="venue-d" id="venue-d">29 GENNAIO</span><span class="venue-p">OVINDOLI</span><span class="venue-s">ABRUZZO</span></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <img src="img/mirai.png" width="48" height="48" alt="">
+      <p><b>Astra Events</b> in collaborazione con <b>ITIS Galileo Galilei</b> e la lista <b>Mirai</b>.<br><span id="foot-contact"></span></p>
+    </div>
+  </footer>
+
+  <div class="sticky-cta" id="sticky" hidden><a class="btn btn-gold" href="#prenota">Prenota il tuo posto</a></div>
+
+  <script src="sd-core.js?v=1"></script>
+  <script src="snowday.js?v=1"></script>
+</body>
+</html>

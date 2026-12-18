@@ -45,5 +45,46 @@ service cloud.firestore {
         && (request.resource.data.place in ['Officine', 'Piano terra', 'Primo piano', 'Secondo piano', 'Terzo piano', 'Quarto piano']
             || request.resource.data.place == get(/databases/$(database)/documents/qr_codes/$(request.resource.data.qr)).data.label);
     }
+
+    // ---- SNOW DAY: prenotazioni (cartella snowday/) ----
+    // Un partecipante valido: nome, cognome, telefono e pacchetto A/B/C.
+    function okP(p) {
+      return p is map
+        && p.keys().hasOnly(['nome', 'cognome', 'telefono', 'pacchetto'])
+        && p.keys().hasAll(['nome', 'cognome', 'telefono', 'pacchetto'])
+        && p.nome is string && p.nome.size() >= 1 && p.nome.size() <= 40
+        && p.cognome is string && p.cognome.size() >= 1 && p.cognome.size() <= 40
+        && p.telefono is string && p.telefono.size() >= 8 && p.telefono.size() <= 20
+        && p.pacchetto in ['A', 'B', 'C'];
+    }
+
+    match /snowday_bookings/{id} {
+      // solo l'admin legge, aggiorna (pagato, autorizzazione, stato, note) o elimina
+      allow read, update, delete: if isAdmin();
+
+      // chiunque può prenotare (da 1 a 10 persone), ma solo con dati validi e senza poter impostare pagato/stato
+      allow create: if
+        request.resource.data.keys().hasOnly(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note'])
+        && request.resource.data.keys().hasAll(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note'])
+        && request.resource.data.ref is string && request.resource.data.ref.size() == 9
+        && request.resource.data.status == 'nuova'
+        && request.resource.data.pagato == false
+        && request.resource.data.autorizzazione == false
+        && request.resource.data.note == ''
+        && request.resource.data.totale is int && request.resource.data.totale > 0 && request.resource.data.totale <= 1200
+        && request.resource.data.people is list
+        && request.resource.data.people.size() >= 1 && request.resource.data.people.size() <= 10
+        && request.resource.data.count == request.resource.data.people.size()
+        && okP(request.resource.data.people[0])
+        && (request.resource.data.count < 2  || okP(request.resource.data.people[1]))
+        && (request.resource.data.count < 3  || okP(request.resource.data.people[2]))
+        && (request.resource.data.count < 4  || okP(request.resource.data.people[3]))
+        && (request.resource.data.count < 5  || okP(request.resource.data.people[4]))
+        && (request.resource.data.count < 6  || okP(request.resource.data.people[5]))
+        && (request.resource.data.count < 7  || okP(request.resource.data.people[6]))
+        && (request.resource.data.count < 8  || okP(request.resource.data.people[7]))
+        && (request.resource.data.count < 9  || okP(request.resource.data.people[8]))
+        && (request.resource.data.count < 10 || okP(request.resource.data.people[9]));
+    }
   }
 }

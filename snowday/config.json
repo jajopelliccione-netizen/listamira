@@ -1,0 +1,32 @@
+{
+  "firebase": { "apiKey": "AIzaSyBvz6d5x7v3cuydmv5PICWnfQOBRYfaAfs", "projectId": "mira-903be" },
+  "event": {
+    "title": "Snow Day",
+    "date": "2027-01-29",
+    "deadline": "2027-01-14",
+    "place": "Ovindoli (AQ), Abruzzo",
+    "minAge": 14,
+    "maxPeople": 10,
+    "bookingsOpen": true,
+    "authorizationUrl": "",
+    "contactEmail": "listamiraigalilei@gmail.com",
+    "contactInstagram": "https://www.instagram.com/lista.mirai",
+    "packages": [
+      {
+        "id": "A", "name": "Relax & Après-ski", "price": 45,
+        "for": "Per chi non scia e vuole godersi la neve e la festa",
+        "items": ["Pullman andata e ritorno", "Biglietto seggiovia per salire alla baita del DJ set", "DJ set"]
+      },
+      {
+        "id": "B", "name": "Sci con la tua attrezzatura", "price": 85,
+        "for": "Per chi vuole sciare e ha già l’attrezzatura",
+        "items": ["Pullman andata e ritorno", "Skipass giornaliero con assicurazione (obbligatoria per legge)", "Accesso al DJ set"]
+      },
+      {
+        "id": "C", "name": "Tutto incluso", "price": 120, "best": true,
+        "for": "Per chi vuole sciare tutto il giorno ma non ha l’attrezzatura (sci/snowboard e casco)",
+        "items": ["Pullman privato andata e ritorno", "Skipass con assicurazione", "Noleggio sci o snowboard + casco per tutta la giornata"]
+      }
+    ]
+  }
+}
