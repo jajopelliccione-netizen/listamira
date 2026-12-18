@@ -12,7 +12,7 @@
   <link rel="icon" href="img/favicon.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="snowday.css?v=20261218c">
+  <link rel="stylesheet" href="snowday.css?v=20261218d">
 </head>
 <body>
   <a class="skip" href="#prenota">Vai alla prenotazione</a>
@@ -78,7 +78,19 @@
 
         <div id="closed" class="alert warn" hidden></div>
 
+        <div id="gate" class="gate" hidden>
+          <div class="gate-ico" aria-hidden="true">❄</div>
+          <h3>Sbrigatevi, i posti stanno finendo!</h3>
+          <p>Per prenotare scrivi al <b><a href="tel:+393276657718">327 665 7718</a></b><br>oppure su Instagram a <b><a href="https://www.instagram.com/lista.mirai" target="_blank" rel="noopener">@lista.mirai</a></b></p>
+          <p class="gate-why" id="gate-why" hidden></p>
+          <div class="gate-btns">
+            <a class="btn btn-gold" href="https://wa.me/393276657718" target="_blank" rel="noopener">Scrivici su WhatsApp</a>
+            <a class="btn btn-line" href="https://www.instagram.com/lista.mirai" target="_blank" rel="noopener">Instagram</a>
+          </div>
+        </div>
+
         <form id="form" novalidate autocomplete="on">
+          <div class="linkinfo" id="linkinfo" hidden></div>
           <div class="mode" role="radiogroup" aria-label="Per chi prenoti">
             <button type="button" role="radio" class="mode-btn" data-mode="solo" aria-checked="true"><b>Solo per me</b><span>1 persona</span></button>
             <button type="button" role="radio" class="mode-btn" data-mode="gruppo" aria-checked="false"><b>Per più persone</b><span>amici, classe, gruppo</span></button>
@@ -167,6 +179,6 @@
   <div class="sticky-cta" id="sticky" hidden><a class="btn btn-gold" href="#prenota">Prenota il tuo posto</a></div>
 
   <script src="sd-core.js?v=20261218b"></script>
-  <script src="snowday.js?v=20261218c"></script>
+  <script src="snowday.js?v=20261218d"></script>
 </body>
 </html>

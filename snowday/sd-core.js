@@ -37,22 +37,38 @@ const SD = (() => {
     if (!res.ok) { const e = new Error((data && data.error && data.error.message) || 'Errore ' + res.status); e.status = res.status; throw e; }
     return data;
   }
-  const base = (c) => `https://firestore.googleapis.com/v1/projects/${c.firebase.projectId}/databases/(default)/documents/${COL}`;
+  const docsRoot = (c) => `projects/${c.firebase.projectId}/databases/(default)/documents`;
+  const base = (c, col) => `https://firestore.googleapis.com/v1/${docsRoot(c)}/${col}`;
 
-  const db = {
-    create: async (c, data) => fromDoc(await call(`${base(c)}?key=${c.firebase.apiKey}`, { method: 'POST', body: { fields: fields(data) } })),
-    update: (c, id, data, token) => call(`${base(c)}/${encodeURIComponent(id)}?${Object.keys(data).map((k) => 'updateMask.fieldPaths=' + k).join('&')}&key=${c.firebase.apiKey}`, { method: 'PATCH', body: { fields: fields(data) }, token }),
-    remove: (c, id, token) => call(`${base(c)}/${encodeURIComponent(id)}?key=${c.firebase.apiKey}`, { method: 'DELETE', token }),
+  // una "collezione" con le operazioni base
+  const coll = (col) => ({
+    async get(c, id, token) {
+      try { return fromDoc(await call(`${base(c, col)}/${encodeURIComponent(id)}?key=${c.firebase.apiKey}`, { token })); }
+      catch (e) { if (e.status === 404 || e.status === 403) return null; throw e; }
+    },
+    create: async (c, data, { id, token } = {}) => fromDoc(await call(`${base(c, col)}?key=${c.firebase.apiKey}${id ? '&documentId=' + encodeURIComponent(id) : ''}`, { method: 'POST', body: { fields: fields(data) }, token })),
+    update: (c, id, data, token) => call(`${base(c, col)}/${encodeURIComponent(id)}?${Object.keys(data).map((k) => 'updateMask.fieldPaths=' + k).join('&')}&key=${c.firebase.apiKey}`, { method: 'PATCH', body: { fields: fields(data) }, token }),
+    remove: (c, id, token) => call(`${base(c, col)}/${encodeURIComponent(id)}?key=${c.firebase.apiKey}`, { method: 'DELETE', token }),
     async list(c, token) {
       let out = [], page = '';
       do {
-        const d = await call(`${base(c)}?pageSize=300&key=${c.firebase.apiKey}${page}`, { token });
+        const d = await call(`${base(c, col)}?pageSize=300&key=${c.firebase.apiKey}${page}`, { token });
         out = out.concat((d.documents || []).map(fromDoc));
         page = d.nextPageToken ? '&pageToken=' + encodeURIComponent(d.nextPageToken) : '';
       } while (page);
       return out;
     },
-  };
+  });
+  const db = coll(COL), links = coll('snowday_links');
+
+  // prenotazione + conteggio dei posti del link in un'unica operazione (o entrambe o nessuna)
+  const book = (c, doc) => call(`https://firestore.googleapis.com/v1/${docsRoot(c)}:commit?key=${c.firebase.apiKey}`, {
+    method: 'POST',
+    body: { writes: [
+      { update: { name: `${docsRoot(c)}/${COL}/${doc.ref}`, fields: fields(doc) }, currentDocument: { exists: false } },
+      { transform: { document: `${docsRoot(c)}/snowday_links/${doc.link}`, fieldTransforms: [{ fieldPath: 'used', increment: { integerValue: String(doc.count) } }] } },
+    ] },
+  });
 
   const signIn = (c, email, password) => call(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${c.firebase.apiKey}`, { method: 'POST', body: { email, password, returnSecureToken: true } });
   async function refreshToken(c, refresh) {
@@ -64,5 +80,5 @@ const SD = (() => {
 
   const euro = (n) => n.toLocaleString('it-IT') + ' €';
   const dateIT = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
-  return { ROOT, config, db, signIn, refreshToken, euro, dateIT };
+  return { ROOT, config, db, links, book, signIn, refreshToken, euro, dateIT };
 })();

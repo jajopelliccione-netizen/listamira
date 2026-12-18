@@ -286,3 +286,14 @@ a,button,label,input,select,textarea{touch-action:manipulation}
 .hero-body{padding-bottom:12px}
 #cose.sec{padding-top:26px}
 @media(max-width:859px){.sec{padding:34px 0}.sec-pk{padding-top:28px}.hero-body .when{margin-bottom:18px}.kicker{margin-bottom:12px}}
+
+/* ---------- accesso con link ---------- */
+.gate{background:#fff;border:2px solid var(--gold);border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 16px 40px rgba(245,178,33,.2)}
+.gate-ico{font-size:2.4rem;line-height:1;margin-bottom:6px}
+.gate h3{margin:0 0 10px;font:700 1.6rem/1.15 var(--display);color:var(--violet)}
+.gate p{margin:0 0 12px;color:var(--ink);font-size:1.02rem}
+.gate a:not(.btn){color:var(--purple);text-decoration:underline}
+.gate-why{background:#fff3d6;color:#7a5200;border-radius:12px;padding:10px 12px;font-size:.9rem!important}
+.gate-btns{display:grid;gap:10px;margin-top:16px}
+@media(min-width:560px){.gate-btns{grid-template-columns:1fr 1fr}}
+.linkinfo{background:#effaf4;border:1px solid #9bd9b8;color:#17724a;border-radius:12px;padding:10px 14px;font-weight:600;font-size:.9rem;margin-bottom:14px;text-align:center}

@@ -66,9 +66,18 @@ service cloud.firestore {
 
       // chiunque può prenotare (da 1 a 10 persone), ma solo con dati validi e senza poter impostare pagato/stato
       allow create: if
-        request.resource.data.keys().hasOnly(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
-        && request.resource.data.keys().hasAll(['ref', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
+        request.resource.data.keys().hasOnly(['ref', 'link', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
+        && request.resource.data.keys().hasAll(['ref', 'link', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
         && request.resource.data.ref is string && request.resource.data.ref.size() == 9
+        && id == request.resource.data.ref
+        // il link di prenotazione deve esistere, essere attivo e avere ancora posti; i posti usati
+        // salgono, nella stessa operazione, esattamente del numero di persone prenotate
+        && request.resource.data.link is string && request.resource.data.link.size() >= 12 && request.resource.data.link.size() <= 64
+        && get(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.active == true
+        && get(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.used + request.resource.data.count
+             <= get(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.max
+        && getAfter(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.used
+             == get(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.used + request.resource.data.count
         && request.resource.data.status == 'nuova'
         && request.resource.data.pagato == false
         && request.resource.data.autorizzazione == false
@@ -89,6 +98,21 @@ service cloud.firestore {
         && (request.resource.data.count < 8  || okP(request.resource.data.people[7]))
         && (request.resource.data.count < 9  || okP(request.resource.data.people[8]))
         && (request.resource.data.count < 10 || okP(request.resource.data.people[9]));
+    }
+
+    // ---- SNOW DAY: link di prenotazione con numero massimo di persone ----
+    // L'ID del documento è il codice segreto contenuto nel link: si legge solo conoscendolo.
+    match /snowday_links/{token} {
+      allow get: if true;
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin()
+        // chi prenota può solo aumentare i posti usati (fino al massimo) di un link attivo
+        || (resource.data.active == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])
+            && request.resource.data.used is int
+            && request.resource.data.used > resource.data.used
+            && request.resource.data.used - resource.data.used <= 10
+            && request.resource.data.used <= resource.data.max);
     }
   }
 }
