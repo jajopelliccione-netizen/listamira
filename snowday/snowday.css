@@ -317,3 +317,9 @@ html{scroll-snap-type:y proximity;scroll-padding-top:0;overscroll-behavior-y:non
 .snow{padding-bottom:28px}
 .snow-2{padding-top:28px}
 @media(min-width:860px){.snow{padding-bottom:40px}.snow-2{padding-top:40px}}
+
+/* iPhone: la barra di Safari è trasparente e la pagina continua sotto, quindi la testata va allungata */
+@supports (-webkit-touch-callout:none){
+  .hero{min-height:calc(100svh + 120px);padding-bottom:calc(78px + 120px)}
+  .scrollhint{bottom:calc(132px + env(safe-area-inset-bottom))}
+}
