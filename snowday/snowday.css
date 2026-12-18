@@ -297,3 +297,13 @@ a,button,label,input,select,textarea{touch-action:manipulation}
 .gate-btns{display:grid;gap:10px;margin-top:16px}
 @media(min-width:560px){.gate-btns{grid-template-columns:1fr 1fr}}
 .linkinfo{background:#effaf4;border:1px solid #9bd9b8;color:#17724a;border-radius:12px;padding:10px 14px;font-weight:600;font-size:.9rem;margin-bottom:14px;text-align:center}
+
+/* ---------- apertura: solo la testata a tutto schermo + "Scorri per più info" ---------- */
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.title img{width:auto;max-width:100%;max-height:40svh;margin:0 auto;display:block}
+.hero-body{padding-bottom:0}
+.scrollhint{position:absolute!important;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;text-decoration:none;font:600 .82rem var(--body);letter-spacing:.2em;text-transform:uppercase;opacity:.9}
+.scrollhint svg{width:26px;height:26px;fill:none;stroke:var(--gold,#f5b221);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;animation:sh 1.6s ease-in-out infinite}
+@keyframes sh{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.scrollhint svg{animation:none}}
+@media(max-height:620px){.hero{padding-top:12px}.pres{margin-top:8px}.kicker{margin-bottom:8px}}
