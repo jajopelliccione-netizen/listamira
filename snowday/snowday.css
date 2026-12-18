@@ -307,3 +307,13 @@ a,button,label,input,select,textarea{touch-action:manipulation}
 @keyframes sh{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.scrollhint svg{animation:none}}
 @media(max-height:620px){.hero{padding-top:12px}.pres{margin-top:8px}.kicker{margin-bottom:8px}}
+
+/* ---------- scorrimento guidato e fluido ---------- */
+html{scroll-snap-type:y proximity;scroll-padding-top:0;overscroll-behavior-y:none}
+.hero,main>section,.foot{scroll-snap-align:start}
+.sec,.snow{scroll-margin-top:0}
+@media(prefers-reduced-motion:reduce){html{scroll-snap-type:none}}
+/* meno vuoto tra prenotazione e info */
+.snow{padding-bottom:28px}
+.snow-2{padding-top:28px}
+@media(min-width:860px){.snow{padding-bottom:40px}.snow-2{padding-top:40px}}
