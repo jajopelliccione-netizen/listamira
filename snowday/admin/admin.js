@@ -191,28 +191,41 @@ function swipeClose() {
 swipeClose();
 function renderSheet() {
   const b = bookings.find((x) => x.id === ui.open); if (!b) return closeSheet();
-  const sw = (label, sub, key) => h('button', { class: 'sw', role: 'switch', 'aria-checked': !!b[key], type: 'button', onclick: (e) => { const el = e.currentTarget, v = !b[key]; el.setAttribute('aria-checked', String(v)); save(b, { [key]: v }, v ? 'Segnato ✓' : 'Tolto', true); } }, h('span', {}, h('b', {}, label), h('small', {}, sub)), h('span', { class: 'tg' }));
-  const note = h('textarea', { rows: 2, maxlength: 300, placeholder: 'Nota (es. consegna lunedì, ha pagato metà…)' }); note.value = b.note || '';
+  const tile = (label, onT, offT, key, icon) => {
+    const sub = h('span', { class: 'ts' }, b[key] ? onT : offT);
+    return h('button', { class: 'tile', type: 'button', 'aria-pressed': !!b[key], onclick: (e) => { const el = e.currentTarget, v = !b[key]; el.setAttribute('aria-pressed', String(v)); sub.textContent = v ? onT : offT; save(b, { [key]: v }, v ? label + ' ✓' : label + ' tolto', true); } },
+      h('span', { class: 'tk' }, ic(icon), h('i', { class: 'ck' })), h('span', { class: 'tl' }, label), sub);
+  };
+  const note = h('textarea', { rows: 3, maxlength: 300, placeholder: 'Scrivi una nota (es. consegna lunedì, ha pagato metà…)' }); note.value = b.note || '';
+  const saveNote = () => { if ((b.note || '') !== note.value.trim()) save(b, { note: note.value.trim() }, 'Nota salvata', true); };
+  note.addEventListener('blur', saveNote);
   const setPk = (i, v) => { const arr = b.people.map((p, k) => (k === i ? { ...p, pacchetto: v } : p)); save(b, { people: arr, totale: arr.reduce((s, p) => s + price(p), 0) }, 'Pacchetto cambiato'); };
+  const many = b.people.length > 1;
+  const linkName = b.link ? ((links.find((l) => l.id === b.link) || {}).label || 'senza nome') : '';
   $('#sheet').replaceChildren(
-    h('div', { class: 'sh-h' }, h('div', {}, h('div', { class: 'ref' }, b.ref), h('h3', {}, fullName(b.people[0]) + (b.people.length > 1 ? ` +${b.people.length - 1}` : '')), h('small', {}, 'Prenotata il ' + dFull(b.createTime))), h('button', { class: 'ib', type: 'button', 'aria-label': 'Chiudi', onclick: closeSheet }, ic('close'))),
+    h('div', { class: 'sh-h' },
+      h('div', { class: 'sh-t' }, h('span', { class: 'ref' }, b.ref), h('h3', {}, fullName(b.people[0]) + (many ? ` +${b.people.length - 1}` : '')), h('small', {}, 'Prenotata il ' + dFull(b.createTime))),
+      h('button', { class: 'ib big', type: 'button', 'aria-label': 'Chiudi', onclick: closeSheet }, ic('close'))),
     h('div', { class: 'sh-b' },
+      h('div', { class: 'tiles' }, tile('Pagato', 'Soldi ricevuti', 'Da incassare', 'pagato', 'euro'), tile('Modulo', 'Firmato e ritirato', 'Da ritirare', 'autorizzazione', 'doc')),
+      h('div', { class: 'sh-tot' }, h('span', {}, 'Totale', h('small', {}, ` · ${b.people.length} ${many ? 'persone' : 'persona'}`)), h('b', {}, euro(total(b)))),
+      h('div', { class: 'sec-l' }, many ? 'Partecipanti' : 'Partecipante'),
       b.people.map((p, i) => { const age = ageOf(p); return h('div', { class: 'person' },
         h('div', { class: 'l1' }, h('div', {}, h('b', {}, fullName(p)), h('small', {}, `nato/a il ${dob(p)}${age != null ? ` · ${age} anni` : ''}`)), h('span', { class: 'badge' + (p.fascia === 'minorenne' ? ' min' : '') }, p.fascia === 'minorenne' ? 'Minorenne' : p.fascia ? 'Maggiorenne' : '—')),
+        h('select', { 'aria-label': 'Pacchetto', onchange: (e) => setPk(i, e.target.value) }, Object.values(PK).map((k) => h('option', { value: k.id, selected: p.pacchetto === k.id }, `Pacchetto ${k.id} · ${k.name} · ${euro(k.price)}`))),
         h('div', { class: 'l2' },
-          h('select', { 'aria-label': 'Pacchetto', onchange: (e) => setPk(i, e.target.value) }, Object.values(PK).map((k) => h('option', { value: k.id, selected: p.pacchetto === k.id }, `${k.id} · ${k.name} · ${euro(k.price)}`))),
-          h('a', { class: 'lk', href: 'tel:' + p.telefono }, ic('phone'), p.telefono),
-          h('a', { class: 'lk wa', href: 'https://wa.me/' + waNum(p.telefono), target: '_blank', rel: 'noopener' }, ic('chat'), 'WhatsApp'))); }),
-      b.link ? h('div', { class: 'mut', style: 'font-size:12px' }, 'Prenotata con il link: ' + ((links.find((l) => l.id === b.link) || {}).label || 'senza nome')) : null,
-      h('div', { class: 'sh-tot' }, h('span', { class: 'mut' }, 'Totale'), h('b', {}, euro(total(b)))),
-      sw('Pagato', 'Ha consegnato i soldi', 'pagato'),
-      sw('Modulo consegnato', 'Modulo di adesione firmato ritirato', 'autorizzazione'),
-      h('div', {}, h('div', { class: 'lab' }, 'Nota'), note, h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => save(b, { note: note.value.trim() }, 'Nota salvata') }, 'Salva nota'))),
-      b.docs ? h('div', { class: 'mut', style: 'font-size:12px' }, 'Documenti letti: ' + b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · ')) : null),
-    h('div', { class: 'sh-f' }, h('button', { class: 'btn danger sm', type: 'button', onclick: async () => {
+          h('a', { class: 'lk', href: 'tel:' + p.telefono }, ic('phone'), 'Chiama'),
+          h('a', { class: 'lk wa', href: 'https://wa.me/' + waNum(p.telefono), target: '_blank', rel: 'noopener' }, ic('chat'), 'WhatsApp')),
+        h('small', { class: 'tel' }, p.telefono)); }),
+      h('div', { class: 'sec-l' }, 'Nota'), note,
+      h('button', { class: 'btn full', type: 'button', onclick: saveNote }, 'Salva nota'),
+      (b.link || b.docs) ? h('div', { class: 'info' },
+        b.link ? h('div', {}, h('span', {}, 'Link usato'), h('b', {}, linkName)) : null,
+        b.docs ? h('div', {}, h('span', {}, 'Documenti letti'), h('b', {}, b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · '))) : null) : null),
+    h('div', { class: 'sh-f' }, h('button', { class: 'btn danger', type: 'button', onclick: async () => {
       if (!confirm(`Eliminare per sempre la prenotazione ${b.ref} (${b.people.map((p) => p.nome).join(', ')})?`)) return;
       try { await api((t) => SD.db.remove(cfg, b.id, t)); bookings = bookings.filter((x) => x !== b); if (b.link) await syncLink(b.link); closeSheet(); renderAll(); flash('Eliminata', true, 1500); } catch (e) { if (e.message !== 'auth') flash(e.message); }
-    } }, 'Elimina'), h('button', { class: 'btn sm', type: 'button', onclick: closeSheet }, 'Fatto')));
+    } }, 'Elimina'), h('button', { class: 'btn pri grow', type: 'button', onclick: () => { saveNote(); closeSheet(); } }, 'Fatto')));
 }
 
 /* ---------- LINK DI PRENOTAZIONE ---------- */

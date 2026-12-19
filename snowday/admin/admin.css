@@ -226,3 +226,45 @@ body{overscroll-behavior-y:none}
 .seg button{transition:background .15s,color .15s}
 .sw,.seg button{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .sw:active,.seg button:active{transform:scale(.98)}
+
+/* ---------- scheda prenotazione: ordinata, tasti grandi ---------- */
+.btn{min-height:46px;font-size:14.5px;border-radius:12px;padding:11px 16px}
+.btn.sm{min-height:42px;font-size:13.5px;border-radius:10px}
+.btn.full{width:100%}.btn.grow{flex:1}
+.btn.pri{font-size:15.5px;font-weight:800;box-shadow:0 6px 18px rgba(245,178,33,.25)}
+.ib{width:44px;height:44px;border-radius:12px}.ib svg{width:20px;height:20px}
+.ib.big{width:46px;height:46px;background:var(--s2);border-color:var(--line2);color:var(--tx)}
+.sh-h{align-items:center;gap:12px;padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.sh-t{min-width:0;display:grid;gap:2px}
+.sh-t .ref{justify-self:start;font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--gold);background:#f5b2211f;border-radius:6px;padding:2px 8px}
+.sh-t h3{font-size:20px;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-b{gap:14px;padding:16px 18px 20px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:grid;gap:3px;text-align:left;padding:14px;min-height:112px;border-radius:16px;background:var(--bg);border:2px solid var(--line2);color:var(--tx);transition:background .18s,border-color .18s,transform .1s;-webkit-tap-highlight-color:transparent;align-content:start}
+.tile:active{transform:scale(.97)}
+.tile .tk{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--warn)}
+.tile .tk svg{width:24px;height:24px}
+.tile .ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;transition:.18s}
+.tile .tl{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.tile .ts{font-size:12.5px;color:var(--warn);font-weight:600}
+.tile[aria-pressed=true]{background:#34d39922;border-color:var(--ok)}
+.tile[aria-pressed=true] .tk{color:var(--ok)}
+.tile[aria-pressed=true] .ts{color:#8ff0cb}
+.tile[aria-pressed=true] .ck{background:var(--ok);border-color:var(--ok)}
+.tile[aria-pressed=true] .ck::after{content:"";width:6px;height:12px;border:solid #06281f;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.sh-tot{background:var(--s2);border-radius:14px;padding:13px 16px;align-items:center}
+.sh-tot span{color:var(--mut);font-weight:600}.sh-tot small{color:var(--dim)}
+.sh-tot b{font-size:26px}
+.sec-l{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:4px 2px -4px}
+.person{padding:14px;gap:12px;border-radius:16px}
+.person .l1 b{font-size:16px}.person small{font-size:12.5px;margin-top:1px}
+.person select{width:100%;min-height:48px;padding:10px 12px;font-size:14px;border-radius:12px}
+.person .l2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lk{justify-content:center;min-height:48px;border-radius:12px;font-size:14.5px;padding:10px}.lk svg{width:18px;height:18px}
+.lk.wa{background:#34d3991c;border-color:#34d39955}
+.person .tel{text-align:center;color:var(--dim);letter-spacing:.04em}
+.sh-b textarea{width:100%;min-height:84px;border-radius:12px;padding:12px 14px;font-size:14.5px}
+.info{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px;font-size:12.5px}
+.info div{display:flex;justify-content:space-between;gap:12px}.info span{color:var(--dim)}.info b{font-weight:600;text-align:right;color:var(--mut)}
+.sh-f{gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--s1)}
+.sheet{padding-bottom:0}
