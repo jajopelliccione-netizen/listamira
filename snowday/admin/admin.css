@@ -217,3 +217,12 @@ body{overscroll-behavior-y:none}
 .card.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:0;overflow:hidden}
 .stats .stat{padding:14px 14px 13px;align-items:flex-start;justify-content:flex-start}
 .stats .stat+.stat{border-left:1px solid var(--line,rgba(255,255,255,.08))}
+
+/* messaggi sempre sopra la scheda aperta */
+#msg{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:80;margin:0 auto;max-width:520px;background:#15103a;box-shadow:0 8px 30px rgba(0,0,0,.5);text-align:center}
+#msg.ok{background:#0e2a24}
+.tg,.tg::after{transition:.18s ease}
+.sw:active .tg::after{width:24px}
+.seg button{transition:background .15s,color .15s}
+.sw,.seg button{-webkit-tap-highlight-color:transparent;cursor:pointer}
+.sw:active,.seg button:active{transform:scale(.98)}
