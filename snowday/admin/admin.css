@@ -268,3 +268,9 @@ body{overscroll-behavior-y:none}
 .info div{display:flex;justify-content:space-between;gap:12px}.info span{color:var(--dim)}.info b{font-weight:600;text-align:right;color:var(--mut)}
 .sh-f{gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--s1)}
 .sheet{padding-bottom:0}
+
+/* età ben visibile nell'elenco */
+.ages{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 2px}
+.age{font-size:11.5px;font-weight:800;letter-spacing:.04em;border-radius:7px;padding:3px 8px;line-height:1.2}
+.age.min{background:#fbbf24;color:#2b1d00}
+.age.mag{background:#7c9cff26;color:#b9caff;border:1px solid #7c9cff55}
