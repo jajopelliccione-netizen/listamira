@@ -268,19 +268,34 @@
     }
   });
 
+  /* striscia "modulo obbligatorio" sempre visibile in cima al sito */
+  const mb = $('#modbar');
+  if (mb && ev.documents) mb.replaceChildren(
+    h('div', { class: 'wrap mb-in' },
+      h('div', { class: 'mb-t' }, h('b', {}, 'Hai già prenotato?'), h('span', {}, 'Scarica il tuo modulo OBBLIGATORIO, stampalo e firmalo.')),
+      h('div', { class: 'mb-b' }, ['maggiorenne', 'minorenne'].filter((f) => ev.documents[f]).map((f) => h('a', { class: 'btn', href: ev.documents[f].sign.pdf, target: '_blank', rel: 'noopener', download: '' }, f === 'minorenne' ? 'Modulo minorenni' : 'Modulo maggiorenni')))));
+
   function showDone(doc) {
     const d = $('#done');
     const tick = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     d.replaceChildren(
       h('div', { class: 'tick', 'aria-hidden': 'true' }),
       h('h3', {}, 'Prenotazione inviata!'),
+      h('div', { class: 'must' },
+        h('div', { class: 'must-h' }, h('span', { class: 'must-i' }, '!'), h('b', {}, 'MODULO OBBLIGATORIO')),
+        h('p', {}, 'Senza il modulo firmato il posto non è valido. Scaricalo ora, stampalo, firmalo e consegnalo insieme ai soldi.'),
+        [...new Set(doc.people.map((p) => p.fascia))].map((f) => {
+          const who = doc.people.filter((p) => p.fascia === f).map((p) => p.nome).join(', ');
+          return h('a', { class: 'btn btn-gold must-b', href: ev.documents[f].sign.pdf, target: '_blank', rel: 'noopener', download: '' },
+            h('span', {}, h('b', {}, `Scarica il modulo ${f === 'minorenne' ? 'MINORENNI' : 'MAGGIORENNI'}`), h('small', {}, `per ${who} · PDF`)));
+        }),
+        h('p', { class: 'must-s' }, 'Lo ritrovi sempre in cima al sito, nella striscia gialla “Modulo obbligatorio”.')),
       h('p', { class: 'small' }, 'Il tuo codice (fai uno screenshot):'),
       h('div', { class: 'code' }, doc.ref),
       h('table', {}, h('tbody', {}, doc.people.map((p) => h('tr', {}, h('td', {}, `${p.nome} ${p.cognome} · Pacchetto ${p.pacchetto}`), h('td', {}, SD.euro(PK[p.pacchetto].price)))))),
       h('div', { class: 'sum' }, h('span', {}, 'Da pagare'), h('span', {}, SD.euro(doc.totale))),
       h('div', { class: 'todo' }, h('b', {}, 'Ora manca poco, il posto non è ancora tuo finché non consegni:'),
         h('ol', {}, h('li', {}, `i soldi in contanti (${SD.euro(doc.totale)})`), h('li', {}, 'il modulo di adesione stampato, compilato e firmato (per i minorenni firmano i genitori)'), h('li', {}, `al rappresentante di istituto della tua scuola, entro il ${SD.dateIT(ev.deadline)} (fino a esaurimento dei posti)`))),
-      h('div', { class: 'forms' }, [...new Set(doc.people.map((p) => p.fascia))].map((f) => h('a', { class: 'btn btn-gold', href: ev.documents[f].sign.pdf, target: '_blank', rel: 'noopener', download: '' }, `Scarica il modulo ${f === 'minorenne' ? 'minorenni' : 'maggiorenni'} (PDF)`))),
       h('div', { class: 'copies' }, h('b', {}, 'Tieni una copia dei documenti'),
         [...new Set(doc.people.map((p) => p.fascia))].flatMap((f) => ev.documents[f].read.map((d) => h('a', { class: 'link', href: d.pdf, target: '_blank', rel: 'noopener', download: '' }, `${d.title.split(' ').slice(0, 3).join(' ')} · ${f === 'minorenne' ? 'minorenni' : 'maggiorenni'} (PDF)`)))),
       h('button', { class: 'btn btn-line', type: 'button', onclick: () => location.reload() }, 'Nuova prenotazione'),

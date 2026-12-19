@@ -152,6 +152,12 @@ function renderHome() {
 }
 
 /* ---------- PRENOTAZIONI ---------- */
+function ageTags(b) {
+  const mi = b.people.filter((p) => p.fascia === 'minorenne').length, ma = b.people.length - mi;
+  const t = (cls, txt) => h('span', { class: 'age ' + cls }, txt);
+  if (b.people.length === 1) return h('span', { class: 'ages' }, mi ? t('min', '⚠ MINORENNE') : t('mag', 'MAGGIORENNE'));
+  return h('span', { class: 'ages' }, mi ? t('min', `⚠ ${mi} MINORENN${mi === 1 ? 'E' : 'I'}`) : null, ma ? t('mag', `${ma} MAGGIORENN${ma === 1 ? 'E' : 'I'}`) : null);
+}
 const FILTERS = [['tutte', 'Tutte', () => true], ['dapagare', 'Da pagare', (b) => b.status !== 'annullata' && !b.pagato], ['senzamodulo', 'Senza modulo', (b) => b.status !== 'annullata' && !b.autorizzazione], ['complete', 'Complete', isDone]];
 const matchQ = (b) => !ui.q || ui.q.toLowerCase().split(/\s+/).every((w) => (b.ref + ' ' + b.people.map((p) => `${p.nome} ${p.cognome} ${p.telefono}`).join(' ')).toLowerCase().includes(w));
 function rowOf(b) {
@@ -159,7 +165,7 @@ function rowOf(b) {
   const chip = (on, label, key) => h('button', { class: 'pill' + (on ? ' on' : ''), type: 'button', 'aria-label': label, onclick: (e) => { e.stopPropagation(); save(b, { [key]: !b[key] }); } }, label);
   return h('div', { class: 'row' + (isDone(b) ? ' ok' : '') + (b.status === 'annullata' ? ' off' : ''), role: 'button', tabindex: 0, onclick: () => openSheet(b.id), onkeydown: (e) => { if (e.key === 'Enter') openSheet(b.id); } },
     h('span', { class: 'av' }, initials(p0)),
-    h('span', { class: 'rm' }, h('b', {}, fullName(p0) + (b.people.length > 1 ? `  +${b.people.length - 1}` : '')), h('small', {}, `${b.ref} · ${dShort(b.createTime)} · ${b.people.length} ${b.people.length === 1 ? 'persona' : 'persone'}`)),
+    h('span', { class: 'rm' }, h('b', {}, fullName(p0) + (b.people.length > 1 ? `  +${b.people.length - 1}` : '')), ageTags(b), h('small', {}, `${b.ref} · ${dShort(b.createTime)}`)),
     h('span', { class: 'rr' }, h('b', {}, euro(total(b))), h('span', { class: 'pills' }, chip(b.pagato, '€', 'pagato'), chip(b.autorizzazione, 'Modulo', 'autorizzazione'))));
 }
 function renderBook() {
