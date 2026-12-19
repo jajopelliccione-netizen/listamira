@@ -119,11 +119,10 @@ function renderHome() {
   const cap = Number(LS('cap')) || 0, pct = exp ? Math.round((got / exp) * 100) : 0;
   const byPk = Object.fromEntries(Object.keys(PK).map((k) => [k, 0])); pp.forEach((p) => (byPk[p.pacchetto] = (byPk[p.pacchetto] || 0) + 1));
   const minors = pp.filter((p) => p.fascia === 'minorenne').length;
-  const unpaid = L.filter((b) => !b.pagato), nodoc = L.filter((b) => !b.autorizzazione), fresh = L.filter((b) => b.status === 'nuova');
+  const unpaid = L.filter((b) => !b.pagato), nodoc = L.filter((b) => !b.autorizzazione);
   const todo = [
     [unpaid.length, 'Da pagare', euro(unpaid.reduce((s, b) => s + total(b), 0)) + ' ancora da incassare', 'euro', 'ic-warn', 'dapagare'],
     [nodoc.length, 'Modulo da ritirare', nodoc.reduce((s, b) => s + b.people.length, 0) + ' persone senza modulo firmato', 'doc', 'ic-bad', 'senzamodulo'],
-    [fresh.length, 'Da confermare', 'prenotazioni ancora in stato “Nuova”', 'bell', 'ic-blue', 'nuove'],
   ].filter((x) => x[0]);
   const days = [...Array(14)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (13 - i)); return d; });
   const perDay = days.map((d) => bookings.filter((b) => new Date(b.createTime).toDateString() === d.toDateString()).reduce((s, b) => s + b.people.length, 0));
@@ -153,7 +152,7 @@ function renderHome() {
 }
 
 /* ---------- PRENOTAZIONI ---------- */
-const FILTERS = [['tutte', 'Tutte', () => true], ['dapagare', 'Da pagare', (b) => b.status !== 'annullata' && !b.pagato], ['senzamodulo', 'Senza modulo', (b) => b.status !== 'annullata' && !b.autorizzazione], ['nuove', 'Nuove', (b) => b.status === 'nuova'], ['complete', 'Complete', isDone], ['annullate', 'Annullate', (b) => b.status === 'annullata']];
+const FILTERS = [['tutte', 'Tutte', () => true], ['dapagare', 'Da pagare', (b) => b.status !== 'annullata' && !b.pagato], ['senzamodulo', 'Senza modulo', (b) => b.status !== 'annullata' && !b.autorizzazione], ['complete', 'Complete', isDone]];
 const matchQ = (b) => !ui.q || ui.q.toLowerCase().split(/\s+/).every((w) => (b.ref + ' ' + b.people.map((p) => `${p.nome} ${p.cognome} ${p.telefono}`).join(' ')).toLowerCase().includes(w));
 function rowOf(b) {
   const p0 = b.people[0];
@@ -208,7 +207,6 @@ function renderSheet() {
       h('div', { class: 'sh-tot' }, h('span', { class: 'mut' }, 'Totale'), h('b', {}, euro(total(b)))),
       sw('Pagato', 'Ha consegnato i soldi', 'pagato'),
       sw('Modulo consegnato', 'Modulo di adesione firmato ritirato', 'autorizzazione'),
-      h('div', {}, h('div', { class: 'lab' }, 'Stato'), h('div', { class: 'seg' }, [['nuova', 'Nuova'], ['confermata', 'Confermata'], ['annullata', 'Annullata']].map(([v, t]) => h('button', { type: 'button', class: v === 'annullata' ? 'x' : '', 'aria-pressed': b.status === v, onclick: (e) => { e.currentTarget.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === e.currentTarget))); save(b, { status: v }, 'Stato: ' + t, true); } }, t)))),
       h('div', {}, h('div', { class: 'lab' }, 'Nota'), note, h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => save(b, { note: note.value.trim() }, 'Nota salvata') }, 'Salva nota'))),
       b.docs ? h('div', { class: 'mut', style: 'font-size:12px' }, 'Documenti letti: ' + b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · ')) : null),
     h('div', { class: 'sh-f' }, h('button', { class: 'btn danger sm', type: 'button', onclick: async () => {
