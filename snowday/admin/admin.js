@@ -168,19 +168,30 @@ function rowOf(b) {
     h('span', { class: 'rm' }, h('b', {}, fullName(p0) + (b.people.length > 1 ? `  +${b.people.length - 1}` : '')), ageTags(b), h('small', {}, `${b.ref} · ${dShort(b.createTime)}`)),
     h('span', { class: 'rr' }, h('b', {}, euro(total(b))), h('span', { class: 'pills' }, chip(b.pagato, '€', 'pagato'), chip(b.autorizzazione, 'Modulo', 'autorizzazione'))));
 }
-function renderBook() {
+function bookList() {
   const f = FILTERS.find((x) => x[0] === ui.filter) || FILTERS[0];
-  const cnt = (fn) => bookings.filter((b) => fn(b) && matchQ(b)).length;
   let list = bookings.filter((b) => f[2](b) && matchQ(b));
   if (ui.sort === 'nome') list = [...list].sort((a, b) => byName(a.people[0], b.people[0]));
   if (ui.sort === 'importo') list = [...list].sort((a, b) => total(b) - total(a));
-  const q = h('input', { type: 'search', placeholder: 'Cerca nome, telefono o codice', value: ui.q, 'aria-label': 'Cerca', oninput: (e) => { ui.q = e.target.value.trim(); const pos = e.target.selectionStart; renderBook(); const n = $('#v-book input'); n.focus(); n.setSelectionRange(pos, pos); } });
+  return list;
+}
+/* aggiorna solo conteggi ed elenco, senza toccare la casella di ricerca (così la tastiera resta aperta) */
+function updateBook() {
+  const list = bookList();
+  const cnt = (fn) => bookings.filter((b) => fn(b) && matchQ(b)).length;
+  document.querySelectorAll('#v-book .fc').forEach((el, i) => { el.querySelector('em').textContent = String(cnt(FILTERS[i][2])); el.setAttribute('aria-pressed', String(ui.filter === FILTERS[i][0])); });
+  $('#bk-count').textContent = `${list.length} ${list.length === 1 ? 'prenotazione' : 'prenotazioni'}`;
+  $('#bk-list').replaceChildren(...(list.length ? list.map(rowOf) : [h('div', { class: 'empty' }, bookings.length ? 'Nessuna prenotazione con questi filtri.' : 'Ancora nessuna prenotazione.')]));
+}
+function renderBook() {
+  const q = h('input', { type: 'search', placeholder: 'Cerca nome, telefono o codice', value: ui.q || '', 'aria-label': 'Cerca', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', oninput: (e) => { ui.q = e.target.value; updateBook(); } });
   $('#v-book').replaceChildren(
     h('div', { class: 'tools' }, h('div', { class: 'search' }, ic('search'), q),
-      h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtri' }, FILTERS.map(([id, label, fn]) => h('button', { class: 'fc', 'aria-pressed': ui.filter === id, onclick: () => { ui.filter = id; renderBook(); } }, label, h('em', {}, String(cnt(fn))))))),
-    h('div', { class: 'sortrow' }, h('span', {}, `${list.length} ${list.length === 1 ? 'prenotazione' : 'prenotazioni'}`),
-      h('select', { 'aria-label': 'Ordina', onchange: (e) => { ui.sort = e.target.value; renderBook(); } }, [['recenti', 'Più recenti'], ['nome', 'Per cognome'], ['importo', 'Per importo']].map(([v, t]) => h('option', { value: v, selected: ui.sort === v }, t)))),
-    list.length ? h('div', { class: 'list' }, list.map(rowOf)) : h('div', { class: 'list' }, h('div', { class: 'empty' }, bookings.length ? 'Nessuna prenotazione con questi filtri.' : 'Ancora nessuna prenotazione.')));
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtri' }, FILTERS.map(([id, label]) => h('button', { class: 'fc', type: 'button', 'aria-pressed': ui.filter === id, onclick: () => { ui.filter = id; updateBook(); } }, label, h('em', {}, '0'))))),
+    h('div', { class: 'sortrow' }, h('span', { id: 'bk-count' }, ''),
+      h('select', { 'aria-label': 'Ordina', onchange: (e) => { ui.sort = e.target.value; updateBook(); } }, [['recenti', 'Più recenti'], ['nome', 'Per cognome'], ['importo', 'Per importo']].map(([v, t]) => h('option', { value: v, selected: ui.sort === v }, t)))),
+    h('div', { class: 'list', id: 'bk-list' }));
+  updateBook();
 }
 
 /* ---------- DETTAGLIO ---------- */
