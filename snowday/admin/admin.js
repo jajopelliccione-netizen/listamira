@@ -88,9 +88,11 @@ async function load(manual) {
   } catch (e) { if (e.message !== 'auth') flash(e.message); }
   btn.classList.remove('spin');
 }
-async function save(b, data, okMsg) {
-  try { await api((t) => SD.db.update(cfg, b.id, data, t)); Object.assign(b, data); if (data.status && b.link) await syncLink(b.link); renderAll(); if (ui.open === b.id) renderSheet(); if (okMsg) flash(okMsg, true, 1500); }
-  catch (e) { if (e.message !== 'auth') flash(e.message); }
+async function save(b, data, okMsg, keepSheet) {
+  const prev = Object.fromEntries(Object.keys(data).map((k) => [k, b[k]]));
+  Object.assign(b, data); renderAll(); if (ui.open === b.id && !keepSheet) renderSheet(); // subito, senza aspettare la rete
+  try { await api((t) => SD.db.update(cfg, b.id, data, t)); if (data.status && b.link) await syncLink(b.link); if (data.status) renderAll(); if (okMsg) flash(okMsg, true, 1500); }
+  catch (e) { Object.assign(b, prev); renderAll(); if (ui.open === b.id) renderSheet(); if (e.message !== 'auth') flash('Non salvato: ' + e.message); }
 }
 
 /* ---------- navigazione ---------- */
@@ -190,7 +192,7 @@ function swipeClose() {
 swipeClose();
 function renderSheet() {
   const b = bookings.find((x) => x.id === ui.open); if (!b) return closeSheet();
-  const sw = (label, sub, key) => h('button', { class: 'sw', role: 'switch', 'aria-checked': !!b[key], type: 'button', onclick: () => save(b, { [key]: !b[key] }) }, h('span', {}, h('b', {}, label), h('small', {}, sub)), h('span', { class: 'tg' }));
+  const sw = (label, sub, key) => h('button', { class: 'sw', role: 'switch', 'aria-checked': !!b[key], type: 'button', onclick: (e) => { const el = e.currentTarget, v = !b[key]; el.setAttribute('aria-checked', String(v)); save(b, { [key]: v }, v ? 'Segnato ✓' : 'Tolto', true); } }, h('span', {}, h('b', {}, label), h('small', {}, sub)), h('span', { class: 'tg' }));
   const note = h('textarea', { rows: 2, maxlength: 300, placeholder: 'Nota (es. consegna lunedì, ha pagato metà…)' }); note.value = b.note || '';
   const setPk = (i, v) => { const arr = b.people.map((p, k) => (k === i ? { ...p, pacchetto: v } : p)); save(b, { people: arr, totale: arr.reduce((s, p) => s + price(p), 0) }, 'Pacchetto cambiato'); };
   $('#sheet').replaceChildren(
@@ -206,7 +208,7 @@ function renderSheet() {
       h('div', { class: 'sh-tot' }, h('span', { class: 'mut' }, 'Totale'), h('b', {}, euro(total(b)))),
       sw('Pagato', 'Ha consegnato i soldi', 'pagato'),
       sw('Modulo consegnato', 'Modulo di adesione firmato ritirato', 'autorizzazione'),
-      h('div', {}, h('div', { class: 'lab' }, 'Stato'), h('div', { class: 'seg' }, [['nuova', 'Nuova'], ['confermata', 'Confermata'], ['annullata', 'Annullata']].map(([v, t]) => h('button', { type: 'button', class: v === 'annullata' ? 'x' : '', 'aria-pressed': b.status === v, onclick: () => save(b, { status: v }) }, t)))),
+      h('div', {}, h('div', { class: 'lab' }, 'Stato'), h('div', { class: 'seg' }, [['nuova', 'Nuova'], ['confermata', 'Confermata'], ['annullata', 'Annullata']].map(([v, t]) => h('button', { type: 'button', class: v === 'annullata' ? 'x' : '', 'aria-pressed': b.status === v, onclick: (e) => { e.currentTarget.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === e.currentTarget))); save(b, { status: v }, 'Stato: ' + t, true); } }, t)))),
       h('div', {}, h('div', { class: 'lab' }, 'Nota'), note, h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => save(b, { note: note.value.trim() }, 'Nota salvata') }, 'Salva nota'))),
       b.docs ? h('div', { class: 'mut', style: 'font-size:12px' }, 'Documenti letti: ' + b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · ')) : null),
     h('div', { class: 'sh-f' }, h('button', { class: 'btn danger sm', type: 'button', onclick: async () => {
