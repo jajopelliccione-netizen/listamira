@@ -35,7 +35,7 @@ const SINGLE = document.body.dataset.mode === 'mirai'; // pannello solo Mirai: n
 const KEY = MODE === 'school' ? 'sd-school' : 'mira-admin';
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('sd-' + k); localStorage.setItem('sd-' + k, v); } catch { /* */ } return null; };
 let cfg, PK = {}, bookings = [], links = [], linksErr = '';
-let ALLB = [], ALLL = [], schools = [], access = {}, noAccess = false, schoolsErr = '';
+let ALLX = [], SCHN = {}, ALLB = [], ALLL = [], schools = [], access = {}, noAccess = false, schoolsErr = '';
 const ui = { view: 'home', filter: 'tutte', q: '', sort: 'recenti', list: 'pullman', open: null, school: 'all' };
 const schoolOf = (x) => x.school || 'mirai';
 const schoolName = (id) => (schools.find((x) => x.id === id) || {}).name || id;
@@ -108,6 +108,8 @@ async function load(manual) {
     if (SINGLE) {
       schools = [{ id: 'mirai', ...MIRAI }]; access = {}; schoolsErr = ''; ui.school = 'mirai';
       const docs = await api((t) => SD.db.list(cfg, t));
+      ALLX = docs.filter((d) => Array.isArray(d.people));
+      try { SCHN = Object.fromEntries((await SD.schools.list(cfg)).map((x) => [x.id, x.name])); } catch { SCHN = {}; }
       ALLB = docs.filter((d) => Array.isArray(d.people) && (d.school || 'mirai') === 'mirai').sort((a, c) => c.createTime.localeCompare(a.createTime));
       try { ALLL = (await api((t) => SD.links.list(cfg, t))).filter((l) => (l.school || 'mirai') === 'mirai'); linksErr = ''; } catch (e) { if (e.message === 'auth') throw e; ALLL = []; linksErr = e.message; }
     } else if (MODE === 'master') {
@@ -199,6 +201,7 @@ function renderHome() {
       h('div', { class: 'stat' }, h('b', {}, String(pp.length)), h('span', {}, pp.length === 1 ? 'persona' : 'persone'), h('small', {}, `${L.length} ${L.length === 1 ? 'prenotazione' : 'prenotazioni'}`)),
       h('div', { class: 'stat' }, h('b', {}, String(minors)), h('span', {}, minors === 1 ? 'minorenne' : 'minorenni'), h('small', {}, `${pp.length - minors} maggiorenni`)),
       h('div', { class: 'stat' }, h('b', {}, String(perDay[13])), h('span', {}, 'oggi'), h('small', {}, `${perDay[12]} ieri`))),
+    SINGLE ? totalsCard() : null,
     MODE === 'master' && !SINGLE && ui.school === 'all' ? schoolsCard() : null,
     cap ? h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, 'Posti', h('span', {}, `${pp.length} / ${cap}`)), h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${Math.min(100, (pp.length / cap) * 100)}%;background:${pp.length > cap ? 'var(--bad)' : ''}` }))) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Da fare'),
@@ -367,6 +370,14 @@ const stat = (sid) => {
   const bs = ALLB.filter((b) => schoolOf(b) === sid && b.status !== 'annullata'), ps = bs.flatMap((b) => b.people.map((p) => ({ p, b })));
   return { n: ps.length, bk: bs.length, exp: ps.reduce((a, x) => a + price(x.p), 0), got: ps.filter((x) => paidOf(x.p, x.b)).reduce((a, x) => a + price(x.p), 0), nolink: ALLL.filter((l) => schoolOf(l) === sid).length };
 };
+function totalsCard() {
+  const by = {}; let n = 0;
+  for (const b of ALLX) { const id = b.school || 'mirai', k = b.people.length; n += k; (by[id] = by[id] || { n: 0, bk: 0 }).n += k; by[id].bk++; }
+  const rows = Object.entries(by).sort((a, c) => c[1].n - a[1].n);
+  return h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, 'Posti occupati'),
+    h('div', { class: 'card stats', style: 'grid-template-columns:1fr 1fr;margin:0 0 10px' }, h('div', { class: 'stat' }, h('b', {}, String(n)), h('span', {}, n === 1 ? 'posto occupato' : 'posti occupati'), h('small', {}, 'tutte le scuole')), h('div', { class: 'stat' }, h('b', {}, String(ALLX.length)), h('span', {}, 'prenotazioni'), h('small', {}, 'totali'))),
+    h('div', { class: 'sch-list' }, rows.length ? rows.map(([id, v]) => h('div', { class: 'sch-row' }, h('span', { class: 'sch-n' }, h('b', {}, id === 'mirai' ? 'Mirai (ITIS Galileo Galilei)' : SCHN[id] || id), h('small', {}, `${v.bk} ${v.bk === 1 ? 'prenotazione' : 'prenotazioni'}`)), h('span', { class: 'sch-e' }, h('b', {}, String(v.n)), h('small', {}, v.n === 1 ? 'posto' : 'posti')))) : h('p', { class: 'mut' }, 'Ancora nessuna prenotazione.')));
+}
 function schoolsCard() {
   return h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, 'Scuole', h('button', { class: 'btn sm ghost', type: 'button', onclick: () => go('schools') }, 'Gestisci')),
     h('div', { class: 'sch-list' }, schools.map((x) => { const st = stat(x.id); return h('button', { class: 'sch-row', type: 'button', onclick: () => { ui.school = x.id; applySchool(); renderSchoolSel(); renderAll(); } },
