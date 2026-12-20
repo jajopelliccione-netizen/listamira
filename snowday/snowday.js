@@ -61,11 +61,12 @@
   /* le scuole: solo numeri di telefono (anche più di uno), niente Instagram */
   if (!isMirai) {
     const intl = (t) => { const d = String(t).replace(/\D/g, ''); return d.startsWith('39') && d.length > 10 ? d : '39' + d; };
-    const parse = (t) => { const m = String(t).match(/^(.*?)[\s:–-]*(\+?\d[\d\s]{6,})$/); const num = (m ? m[2] : String(t)).trim(); return { label: m ? m[1].trim() : '', num, intl: intl(num) }; };
-    const list = (Array.isArray(school.phones) && school.phones.length ? school.phones.map(parse) : [{ label: '', num: SC.phone, intl: SC.phoneIntl }]).filter((x) => x.num);
+    const parse = (t) => { const str = String(t), m = str.match(/\+?\d[\d\s.\-]{6,}\d/); const num = (m ? m[0] : str).replace(/\s+/g, ' ').trim(); const label = m ? (str.slice(0, m.index) + ' ' + str.slice(m.index + m[0].length)).replace(/[,;:–\-\s]+$/g, '').replace(/^[,;:–\-\s]+/g, '').trim() : ''; return { label, num, intl: intl(num) }; };
+    const raw = Array.isArray(school.phones) && school.phones.length ? school.phones.flatMap((x) => String(x).split(/[;\n]|,(?=\s*[A-Za-zÀ-ÿ+\d])/)).map((x) => x.trim()).filter(Boolean) : [];
+    const list = (raw.length ? raw.map(parse) : [{ label: '', num: SC.phone, intl: SC.phoneIntl }]).filter((x) => x.num);
     const gp = $('#gate-tel').closest('p'), gb = document.querySelector('#gate .gate-btns');
     gp.replaceChildren('Per prenotare scrivi o chiama:', ...list.map((x) => h('div', { style: 'margin-top:6px' }, x.label ? x.label + ' · ' : '', h('b', {}, h('a', { href: 'tel:+' + x.intl }, x.num)))));
-    gb.replaceChildren(...list.map((x, i) => h('a', { class: 'btn ' + (i ? 'btn-line' : 'btn-gold'), href: 'https://wa.me/' + x.intl, target: '_blank', rel: 'noopener' }, 'WhatsApp' + (list.length > 1 ? ' · ' + (x.label || x.num) : ''))));
+    gb.replaceChildren(...list.map((x, i) => h('a', { class: 'btn ' + (i ? 'btn-line' : 'btn-gold'), href: 'https://wa.me/' + x.intl, target: '_blank', rel: 'noopener' }, list.length > 1 ? 'WhatsApp · ' + (x.label || x.num) : 'Scrivici su WhatsApp')));
   }
   if (!showMirai) { const lm = $('#lg-mirai'); if (lm) lm.hidden = true; $('#foot-mirai').hidden = true; $('#foot-logo').src = 'img/astra.png'; $('#foot-logo').style.cssText = 'width:auto;height:34px'; }
   if (neutral || !SC.name) { $('#school-name').hidden = true; $('#foot-collab').hidden = true; }
