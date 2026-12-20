@@ -150,6 +150,9 @@ function renderSchoolSel() {
   sel.replaceChildren(...opts.map(([v, t]) => h('option', { value: v, selected: ui.school === v }, t)));
   sel.value = ui.school; sel.hidden = SINGLE || (opts.length < 2 && MODE === 'school');
   const nm = $('#school-name'); if (nm) { nm.textContent = MODE === 'school' && schools.length === 1 ? schools[0].name : ''; nm.hidden = !nm.textContent; }
+  /* titolo della scheda e nome dell'app: SnowDay · nome della scuola */
+  const tt = MODE === 'school' && schools.length === 1 ? 'SnowDay · ' + schools[0].name : SINGLE ? 'SnowDay' : MODE === 'master' ? 'SnowDay · Astra Events' : 'SnowDay Scuola';
+  document.title = tt; const am = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (am) am.content = tt;
 }
 async function save(b, data, okMsg, keepSheet) {
   const prev = Object.fromEntries(Object.keys(data).map((k) => [k, b[k]]));
@@ -544,7 +547,7 @@ async function start() {
   await load();
 }
 (async () => {
-  cfg = await SD.config(); PK = Object.fromEntries(cfg.event.packages.map((p) => [p.id, p]));
+  cfg = await SD.config(); { const fv = cfg.event && cfg.event.favicon; const lk = document.querySelector('link[rel=icon]'); if (fv && lk) lk.href = '../' + fv; } PK = Object.fromEntries(cfg.event.packages.map((p) => [p.id, p]));
   start();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#app').hidden && ui.open == null) load(); });
 })();

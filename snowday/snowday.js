@@ -58,6 +58,9 @@
     const g = $('#gate'), t = g.querySelector('h3'); if (t) t.textContent = 'Vuoi portare lo Snow Day nella tua scuola?';
     $('#gate-tel').closest('p').replaceChildren('Sei rappresentante di istituto, ne conosci uno o vuoi partecipare come esterno? Scrivici al ', h('b', {}, h('a', { href: 'tel:+' + SC.phoneIntl }, SC.phone)), h('br'), 'oppure su Instagram a ', h('b', {}, h('a', { href: SC.instagram, target: '_blank', rel: 'noopener' }, SC.handle)));
   }
+  /* titolo della scheda e icona: SnowDay · nome della scuola (l'icona di Mirai resta solo su Mirai) */
+  if (!isMirai) document.title = 'SnowDay · ' + SC.name; else if (neutral) document.title = 'SnowDay · Astra Events';
+  if (ev.favicon && !showMirai) { const lk = document.querySelector('link[rel=icon]'); if (lk) lk.href = ev.favicon; }
   /* le scuole: solo numeri di telefono (anche più di uno), niente Instagram */
   if (!isMirai) {
     const intl = (t) => { const d = String(t).replace(/\D/g, ''); return d.startsWith('39') && d.length > 10 ? d : '39' + d; };
