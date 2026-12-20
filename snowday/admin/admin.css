@@ -19,7 +19,7 @@ svg{display:block}
 .lmark{width:56px;height:56px;margin:0 auto;border-radius:16px;background:linear-gradient(135deg,#4d1c91,#2a1269);display:grid;place-items:center;font-size:26px;box-shadow:0 8px 30px #4d1c9166}
 .lcard h1{margin:8px 0 0;font-size:24px;letter-spacing:-.02em}
 .lcard p{margin:0 0 8px;color:var(--mut)}
-input[type=text],input[type=password],input[type=search],input[type=number],textarea,select{width:100%;background:var(--s1);border:1px solid var(--line2);border-radius:10px;padding:12px;font-size:16px;min-width:0}
+input[type=text],input[type=tel],input[type=password],input[type=search],input[type=number],textarea,select{width:100%;background:var(--s1);border:1px solid var(--line2);border-radius:10px;padding:12px;font-size:16px;min-width:0}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
 textarea{resize:vertical}
 .chk{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:13px;justify-content:center}.chk input{accent-color:var(--gold)}
@@ -291,3 +291,24 @@ body{overscroll-behavior-y:none}
 .row.g-start::before{top:12px;border-radius:5px 5px 0 0}
 .row.g-end::before{bottom:12px;border-radius:0 0 5px 5px}
 .row.g-mid::before{border-radius:0}
+
+/* selettore scuola e vista Scuole */
+#school-sel{background:var(--s2);color:var(--tx);border:1px solid var(--line2);border-radius:10px;padding:9px 10px;font-weight:600;font-size:13.5px;max-width:48vw;min-height:42px}
+.top .tr{display:flex;gap:8px;align-items:center}
+#school-name{font-size:12.5px;color:var(--mut);font-weight:600}
+.sch-list{display:grid;gap:8px}
+.sch-row{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--tx);width:100%}
+.sch-n,.sch-e{display:grid;gap:1px}.sch-e{text-align:right}.sch-row small{color:var(--dim);font-size:12px}.sch-n b{font-size:14.5px}
+.sch-card{display:grid;gap:12px}
+.sch-h{display:flex;justify-content:space-between;gap:10px;align-items:center}.sch-h small{display:block;color:var(--dim);font-size:12px}
+.adm{display:grid;gap:6px}.adm>div{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.adm>div>span:first-child{overflow:hidden;text-overflow:ellipsis}.adm>div>span:last-child{display:flex;gap:6px;flex:none}
+.cred{background:#34d3991a;border:1px solid #34d39955;border-radius:12px;padding:12px;display:grid;gap:8px}
+.cred pre{margin:0;white-space:pre-wrap;word-break:break-all;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:var(--tx)}
+.sch-edit summary{cursor:pointer;color:var(--mut);font-weight:600;font-size:13px;padding:6px 0}
+.tab{font-size:10px}
+
+.telrow{display:flex;gap:8px;align-items:center}.telrow input{flex:1;min-height:44px;border-radius:12px;padding:10px 12px;font-size:14.5px;letter-spacing:.03em;text-align:center}
+.tabbar{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:1fr}
+.tab{min-width:0;font-size:10px;white-space:nowrap}
+#school-sel{width:auto}

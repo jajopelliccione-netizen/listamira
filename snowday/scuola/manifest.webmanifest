@@ -1,0 +1,32 @@
+{
+  "name": "SnowDay Scuola",
+  "short_name": "SnowDay Scuola",
+  "description": "Pannello Snow Day per la tua scuola",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0720",
+  "theme_color": "#0a0720",
+  "icons": [
+    {
+      "src": "../admin/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../admin/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../admin/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

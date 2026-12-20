@@ -59,7 +59,17 @@ const SD = (() => {
       return out;
     },
   });
-  const db = coll(COL), links = coll('snowday_links');
+  const db = coll(COL), links = coll('snowday_links'), schools = coll('snowday_schools'), access = coll('snowday_access');
+
+  // elenco filtrato (per i rappresentanti delle scuole: vedono solo i documenti della propria scuola)
+  async function where(c, col, field, op, value, token) {
+    const rs = await call(`https://firestore.googleapis.com/v1/${docsRoot(c)}:runQuery?key=${c.firebase.apiKey}`, { method: 'POST', token,
+      body: { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op, value: enc(value) } } } } });
+    return (rs || []).filter((r) => r.document).map((r) => fromDoc(r.document));
+  }
+  // account di accesso per un rappresentante (email + password) e invio del link per reimpostare la password
+  const createUser = (c, email, password) => call(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${c.firebase.apiKey}`, { method: 'POST', body: { email, password, returnSecureToken: false } });
+  const sendReset = (c, email) => call(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${c.firebase.apiKey}`, { method: 'POST', body: { requestType: 'PASSWORD_RESET', email } });
 
   // prenotazione + conteggio dei posti del link in un'unica operazione (o entrambe o nessuna)
   const book = (c, doc) => call(`https://firestore.googleapis.com/v1/${docsRoot(c)}:commit?key=${c.firebase.apiKey}`, {
@@ -80,5 +90,5 @@ const SD = (() => {
 
   const euro = (n) => n.toLocaleString('it-IT') + ' €';
   const dateIT = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
-  return { ROOT, config, db, links, book, signIn, refreshToken, euro, dateIT };
+  return { ROOT, config, db, links, schools, access, where, createUser, sendReset, COL, book, signIn, refreshToken, euro, dateIT };
 })();

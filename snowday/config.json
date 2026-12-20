@@ -11,8 +11,12 @@
     "minAge": 14,
     "maxPeople": 10,
     "bookingsOpen": true,
+    "school": "ITIS Galileo Galilei",
     "contactEmail": "listamiraigalilei@gmail.com",
+    "contactPhone": "327 665 7718",
+    "contactPhoneIntl": "393276657718",
     "contactInstagram": "https://www.instagram.com/lista.mirai",
+    "contactInstagramHandle": "@lista.mirai",
     "packages": [
       {
         "id": "A",

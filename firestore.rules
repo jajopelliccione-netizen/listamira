@@ -60,13 +60,32 @@ service cloud.firestore {
         && p.pacchetto in ['A', 'B', 'C'];
     }
 
+    // Accesso delle scuole: l'admin (Mirai) vede tutto; il rappresentante di una scuola, la cui email è
+    // nell'elenco `admins` del documento snowday_access/{scuola}, vede e gestisce solo la propria scuola.
+    function schoolAdmin(s) {
+      return request.auth != null && s is string
+        && request.auth.token.email in get(/databases/$(database)/documents/snowday_access/$(s)).data.admins;
+    }
+
+    // Scuole (nome e contatti pubblici, usati dal sito di prenotazione)
+    match /snowday_schools/{s} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    // Chi può accedere a ogni scuola (email): solo l'admin legge tutto; ogni rappresentante vede le proprie scuole
+    match /snowday_access/{s} {
+      allow get, list: if isAdmin() || (request.auth != null && request.auth.token.email in resource.data.admins);
+      allow create, update, delete: if isAdmin();
+    }
+
     match /snowday_bookings/{id} {
-      // solo l'admin legge, aggiorna (pagato, autorizzazione, stato, note) o elimina
-      allow read, update, delete: if isAdmin();
+      // legge, aggiorna (pagato, modulo, note) o elimina: l'admin, oppure i rappresentanti di quella scuola
+      allow read, delete: if isAdmin() || schoolAdmin(resource.data.school);
+      allow update: if isAdmin() || (schoolAdmin(resource.data.school) && request.resource.data.school == resource.data.school);
 
       // chiunque può prenotare (da 1 a 10 persone), ma solo con dati validi e senza poter impostare pagato/stato
       allow create: if
-        request.resource.data.keys().hasOnly(['ref', 'link', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
+        request.resource.data.keys().hasOnly(['ref', 'link', 'school', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
         && request.resource.data.keys().hasAll(['ref', 'link', 'people', 'count', 'totale', 'status', 'pagato', 'autorizzazione', 'note', 'docs'])
         && request.resource.data.ref is string && request.resource.data.ref.size() == 9
         && id == request.resource.data.ref
@@ -78,6 +97,8 @@ service cloud.firestore {
              <= get(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.max
         && getAfter(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.used
              == get(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.used + request.resource.data.count
+        // la scuola della prenotazione è quella del link (i link senza scuola sono di Mirai)
+        && request.resource.data.get('school', 'mirai') == get(/databases/$(database)/documents/snowday_links/$(request.resource.data.link)).data.get('school', 'mirai')
         && request.resource.data.status == 'nuova'
         && request.resource.data.pagato == false
         && request.resource.data.autorizzazione == false
@@ -104,8 +125,10 @@ service cloud.firestore {
     // L'ID del documento è il codice segreto contenuto nel link: si legge solo conoscendolo.
     match /snowday_links/{token} {
       allow get: if true;
-      allow list, create, delete: if isAdmin();
+      allow list, delete: if isAdmin() || schoolAdmin(resource.data.school);
+      allow create: if isAdmin() || schoolAdmin(request.resource.data.school);
       allow update: if isAdmin()
+        || (schoolAdmin(resource.data.school) && request.resource.data.school == resource.data.school)
         // chi prenota può solo aumentare i posti usati (fino al massimo) di un link attivo
         || (resource.data.active == true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used'])

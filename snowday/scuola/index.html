@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>SnowDay Scuola</title>
+  <meta name="theme-color" content="#0a0720">
+  <link rel="manifest" href="manifest.webmanifest?v=2">
+  <link rel="apple-touch-icon" href="../admin/icons/apple-touch-icon.png?v=2">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SnowDay Scuola">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="../img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../admin/admin.css?v=20261219h">
+</head>
+<body data-mode="school">
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="lcard">
+      <div class="lmark">❄</div>
+      <h1>Snow Day · Scuola</h1>
+      <p>Pannello scuola · accedi con le credenziali che ti hanno dato</p>
+      <input id="em" type="text" inputmode="email" autocomplete="username" placeholder="Email" aria-label="Email" required>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+      <div id="login-err" class="msg err" role="alert" hidden></div>
+      <label class="chk"><input id="remember" type="checkbox" checked> Resta connesso</label>
+      <button class="btn pri block">Entra</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <aside class="side">
+      <div class="brand"><span class="bmark">❄</span><div><b>Snow Day</b><small id="who"></small></div></div>
+      <nav class="snav" id="snav"></nav>
+      <div class="side-foot"><button class="btn ghost block" id="logout-s" type="button">Esci</button></div>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <h1 id="vtitle">Riepilogo</h1>
+        <div class="tr"><span id="school-name" hidden></span><select id="school-sel" aria-label="Scuola" hidden></select><button class="ib" id="refresh" type="button" aria-label="Aggiorna"></button></div>
+      </header>
+      <div id="msg" class="msg" hidden></div>
+      <section class="view" id="v-home"></section>
+      <section class="view" id="v-book" hidden></section>
+      <section class="view" id="v-links" hidden></section>
+      <section class="view" id="v-schools" hidden></section>
+      <section class="view" id="v-lists" hidden></section>
+      <section class="view" id="v-tools" hidden></section>
+    </div>
+    <nav class="tabbar" id="tabbar" aria-label="Sezioni"></nav>
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Dettaglio prenotazione"></aside>
+  </div>
+  <script src="../sd-core.js?v=20261219h"></script>
+  <script src="../admin/admin.js?v=20261219h"></script>
+</body>
+</html>
