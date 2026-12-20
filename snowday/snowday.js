@@ -18,6 +18,13 @@
     try { link = await SD.links.get(cfg, token); } catch { link = null; }
     why = !link ? 'invalid' : !link.active ? 'invalid' : link.used >= link.max ? 'full' : 'ok';
   } else if (token) why = 'invalid';
+  /* scuola del link (i link senza scuola sono di Mirai) */
+  const schoolId = (link && link.school) || 'mirai';
+  let school = null;
+  if (link && schoolId !== 'mirai') { try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; } }
+  const isMirai = schoolId === 'mirai' || !school;
+  const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
+    : { name: school.name, phone: school.phone || ev.contactPhone, phoneIntl: school.phoneIntl || ev.contactPhoneIntl, instagram: school.instagram || ev.contactInstagram, handle: school.handle || ev.contactInstagramHandle };
   const remaining = link && why === 'ok' ? link.max - link.used : 0;
   const locked = why !== 'ok';
   const MAX = Math.max(1, Math.min(ev.maxPeople, remaining || ev.maxPeople));
@@ -28,7 +35,15 @@
   document.querySelectorAll('[data-ev="deadline"]').forEach((n) => (n.textContent = SD.dateIT(ev.deadline)));
   document.querySelectorAll('[data-ev="minAge"]').forEach((n) => (n.textContent = ev.minAge));
   $('#c-pay-t').textContent = `Ho capito che si paga in contanti e che soldi e modulo di adesione firmato vanno consegnati entro il ${SD.dateIT(ev.deadline)}, fino a esaurimento dei posti.`;
-  $('#foot-contact').append('Domande? ', h('a', { href: 'mailto:' + ev.contactEmail }, ev.contactEmail), ' · ', h('a', { href: ev.contactInstagram, rel: 'noopener' }, '@lista.mirai'));
+  $('#foot-contact').append('Domande? ', h('a', { href: 'mailto:' + ev.contactEmail }, ev.contactEmail), ' · ', h('a', { href: SC.instagram, rel: 'noopener' }, SC.handle));
+  /* contatti dell'avviso "posti in esaurimento" e marchio della scuola */
+  const gt = $('#gate-tel'); gt.textContent = SC.phone; gt.href = 'tel:+' + SC.phoneIntl;
+  const gi = $('#gate-ig'); gi.textContent = SC.handle; gi.href = SC.instagram; $('#gate-ig2').href = SC.instagram; $('#gate-wa').href = 'https://wa.me/' + SC.phoneIntl;
+  if (!isMirai) { const lm = $('#lg-mirai'); if (lm) lm.hidden = true; $('#foot-mirai').hidden = true; $('#foot-logo').src = 'img/astra.png'; $('#foot-logo').style.cssText = 'width:auto;height:34px'; }
+  $('#foot-school').textContent = SC.name;
+  { const sn = $('#school-name'); sn.textContent = SC.name.toUpperCase();
+    const fit = () => { const w = sn.parentElement.getBoundingClientRect().width; sn.style.fontSize = w * 0.06 + 'px'; let fs = w * 0.06; while (sn.scrollWidth > w * 0.56 && fs > 8) { fs -= 0.5; sn.style.fontSize = fs + 'px'; } };
+    fit(); addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); }
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const days = Math.round((new Date(ev.date + 'T00:00:00') - today) / 864e5);
@@ -251,7 +266,7 @@
     }
     const list = people.map((p) => ({ nome: clean(p.nome), cognome: clean(p.cognome), telefono: p.telefono.replace(/[\s.\-()]/g, ''), nascita: p.nascita, fascia: fasciaOf(p.nascita), pacchetto: p.pacchetto }));
     const totale = list.reduce((s, p) => s + PK[p.pacchetto].price, 0);
-    const doc = { ref: newRef(), link: token, people: list, count: list.length, totale, status: 'nuova', pagato: false, autorizzazione: false, note: '', docs: `v${ev.docsVersion}:` + needed().map((d) => d.key).sort().join(',') };
+    const doc = { ref: newRef(), link: token, ...(isMirai ? {} : { school: schoolId }), people: list, count: list.length, totale, status: 'nuova', pagato: false, autorizzazione: false, note: '', docs: `v${ev.docsVersion}:` + needed().map((d) => d.key).sort().join(',') };
     const btn = $('#send'); btn.disabled = true; btn.textContent = 'Invio in corso…';
     try {
       await SD.book(cfg, doc);

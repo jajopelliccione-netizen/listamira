@@ -337,3 +337,7 @@ a,button,label,input,select,textarea{touch-action:manipulation}
 .must .must-s{font-size:.8rem;color:#7a5560;margin:12px 0 0}
 @keyframes mustp{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 @media(prefers-reduced-motion:reduce){.must .must-b{animation:none}}
+
+/* nome della scuola sul nastro del titolo */
+.title{position:relative}
+.ribbon-t{position:absolute;left:50%;top:81%;transform:translate(-50%,-50%) rotate(.8deg);width:56%;text-align:center;white-space:nowrap;font:800 3rem var(--body);letter-spacing:.01em;color:#14115a;line-height:1;pointer-events:none}

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Snow Day — La tua scuola sulla neve · Ovindoli 29 gennaio</title>
-  <meta name="description" content="Snow Day: una giornata intera sulla neve a Ovindoli con l’ITIS Galileo Galilei. Pullman, skipass, noleggio e DJ set in baita. Prenota il tuo posto, da solo o in gruppo.">
+  <meta name="description" content="Snow Day: una giornata intera sulla neve a Ovindoli con la tua scuola. Pullman, skipass, noleggio e DJ set in baita. Prenota il tuo posto, da solo o in gruppo.">
   <meta name="theme-color" content="#100547">
   <meta property="og:title" content="Snow Day — La tua scuola sulla neve">
   <meta property="og:description" content="29 gennaio · Ovindoli (AQ). Pullman, skipass, noleggio e DJ set in baita. Prenota il tuo posto.">
@@ -12,7 +12,7 @@
   <link rel="icon" href="img/favicon.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="snowday.css?v=20261219f">
+  <link rel="stylesheet" href="snowday.css?v=20261219g">
 </head>
 <body>
   <a class="skip" href="#prenota">Vai alla prenotazione</a>
@@ -20,10 +20,10 @@
   <header class="hero" id="top">
     <div class="hero-top wrap">
       <img class="lg-astra" src="img/astra.png" width="285" height="190" alt="Astra">
-      <img class="lg-mirai" src="img/mirai.png" width="192" height="192" alt="Lista Mirai · Galileo Galilei">
+      <img class="lg-mirai" id="lg-mirai" src="img/mirai.png" width="192" height="192" alt="Lista Mirai · Galileo Galilei">
     </div>
     <p class="pres">Presentano</p>
-    <h1 class="title"><img src="img/title.webp" width="1400" height="617" alt="Snow Day — ITIS Galileo Galilei"></h1>
+    <h1 class="title"><img src="img/title.webp" width="1400" height="617" alt="Snow Day"><span class="ribbon-t" id="school-name">ITIS GALILEO GALILEI</span></h1>
     <div class="hero-body wrap">
       <p class="kicker">La tua scuola sulla neve</p>
       <div class="when">
@@ -83,11 +83,11 @@
         <div id="gate" class="gate" hidden>
           <div class="gate-ico" aria-hidden="true">❄</div>
           <h3>Sbrigatevi, i posti stanno finendo!</h3>
-          <p>Per prenotare scrivi al <b><a href="tel:+393276657718">327 665 7718</a></b><br>oppure su Instagram a <b><a href="https://www.instagram.com/lista.mirai" target="_blank" rel="noopener">@lista.mirai</a></b></p>
+          <p>Per prenotare scrivi al <b><a href="tel:+393276657718" id="gate-tel">327 665 7718</a></b><br>oppure su Instagram a <b><a href="https://www.instagram.com/lista.mirai" id="gate-ig" target="_blank" rel="noopener">@lista.mirai</a></b></p>
           <p class="gate-why" id="gate-why" hidden></p>
           <div class="gate-btns">
-            <a class="btn btn-gold" href="https://wa.me/393276657718" target="_blank" rel="noopener">Scrivici su WhatsApp</a>
-            <a class="btn btn-line" href="https://www.instagram.com/lista.mirai" target="_blank" rel="noopener">Instagram</a>
+            <a class="btn btn-gold" id="gate-wa" href="https://wa.me/393276657718" target="_blank" rel="noopener">Scrivici su WhatsApp</a>
+            <a class="btn btn-line" id="gate-ig2" href="https://www.instagram.com/lista.mirai" target="_blank" rel="noopener">Instagram</a>
           </div>
         </div>
 
@@ -158,8 +158,8 @@
 
   <footer class="foot">
     <div class="wrap foot-in">
-      <img src="img/mirai.png" width="48" height="48" alt="">
-      <p><b>Astra Events</b> in collaborazione con <b>ITIS Galileo Galilei</b> e la lista <b>Mirai</b>.<br><span id="foot-contact"></span></p>
+      <img id="foot-logo" src="img/mirai.png" width="48" height="48" alt="">
+      <p><b>Astra Events</b> in collaborazione con <b id="foot-school">ITIS Galileo Galilei</b><span id="foot-mirai"> e la lista <b>Mirai</b></span>.<br><span id="foot-contact"></span></p>
     </div>
   </footer>
 
@@ -180,7 +180,7 @@
 
   <div class="sticky-cta" id="sticky" hidden><a class="btn btn-gold" href="#prenota">Prenota il tuo posto</a></div>
 
-  <script src="sd-core.js?v=20261218b"></script>
-  <script src="snowday.js?v=20261219f"></script>
+  <script src="sd-core.js?v=20261219g"></script>
+  <script src="snowday.js?v=20261219g"></script>
 </body>
 </html>
