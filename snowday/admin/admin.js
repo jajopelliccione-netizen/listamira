@@ -159,7 +159,7 @@ async function save(b, data, okMsg, keepSheet) {
 }
 
 /* ---------- navigazione ---------- */
-const VIEWS = [['home', 'Riepilogo', 'home'], ['book', 'Prenotazioni', 'users'], ['links', 'Link', 'link'], ...(MODE === 'master' && !SINGLE ? [['schools', 'Scuole', 'school']] : []), ['lists', 'Liste', 'list'], ['tools', 'Strumenti', 'tools']];
+const VIEWS = [['home', 'Home', 'home'], ['book', 'Prenotazioni', 'users'], ['links', 'Link', 'link'], ...(MODE === 'master' && !SINGLE ? [['schools', 'Scuole', 'school']] : []), ['lists', 'Liste', 'list'], ['tools', 'Strumenti', 'tools']];
 function badgeCount() { return people().filter((p) => !p.pagato).length; }
 function renderNav() {
   const n = badgeCount();
@@ -181,40 +181,33 @@ $('#refresh').append(ic('refresh')); $('#refresh').addEventListener('click', () 
 function renderHome() {
   const L = live(), pp = people(), exp = pp.reduce((s, p) => s + price(p), 0), got = pp.filter((p) => p.pagato).reduce((s, p) => s + price(p), 0);
   const cap = Number(LS(capKey())) || 0, pct = exp ? Math.round((got / exp) * 100) : 0;
-  const byPk = Object.fromEntries(Object.keys(PK).map((k) => [k, 0])); pp.forEach((p) => (byPk[p.pacchetto] = (byPk[p.pacchetto] || 0) + 1));
   const minors = pp.filter((p) => p.fascia === 'minorenne').length;
   const unpaid = pp.filter((p) => !p.pagato), nodoc = pp.filter((p) => !p.modulo);
+  const todayN = bookings.filter((b) => new Date(b.createTime).toDateString() === new Date().toDateString()).reduce((s, b) => s + b.people.length, 0);
+  const act = (icon, label, sub, fn, pri) => h('button', { class: 'act' + (pri ? ' pri' : ''), type: 'button', onclick: fn }, h('span', { class: 'ai' }, ic(icon)), h('b', {}, label), h('small', {}, sub));
   const todo = [
-    [unpaid.length, 'Da pagare', unpaid.length + ' persone · ' + euro(unpaid.reduce((s, p) => s + price(p), 0)) + ' da incassare', 'euro', 'ic-warn', 'dapagare'],
-    [nodoc.length, 'Modulo da ritirare', nodoc.length + ' persone senza modulo firmato', 'doc', 'ic-bad', 'senzamodulo'],
+    [unpaid.length, 'Da pagare', unpaid.length === 1 ? '1 persona · ' : unpaid.length + ' persone · ', euro(unpaid.reduce((s, p) => s + price(p), 0)) + ' da incassare', 'euro', 'ic-warn', 'dapagare'],
+    [nodoc.length, 'Modulo da ritirare', nodoc.length === 1 ? '1 persona ' : nodoc.length + ' persone ', 'senza modulo firmato', 'doc', 'ic-bad', 'senzamodulo'],
   ].filter((x) => x[0]);
-  const days = [...Array(14)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (13 - i)); return d; });
-  const perDay = days.map((d) => bookings.filter((b) => new Date(b.createTime).toDateString() === d.toDateString()).reduce((s, b) => s + b.people.length, 0));
-  const mx = Math.max(1, ...perDay);
   $('#v-home').replaceChildren(...[
     h('div', { class: 'card hero' },
-      h('div', { class: 'lab' }, 'Incassato'),
-      h('div', { class: 'big' }, euro(got), ' ', h('small', {}, 'su ' + euro(exp))),
-      h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })),
-      h('div', { class: 'sub' }, h('span', {}, pct + '% incassato'), h('span', {}, 'mancano ' + euro(exp - got)))),
-    h('div', { class: 'card stats', style: 'margin-top:12px' },
-      h('div', { class: 'stat' }, h('b', {}, String(pp.length)), h('span', {}, pp.length === 1 ? 'persona' : 'persone'), h('small', {}, `${L.length} ${L.length === 1 ? 'prenotazione' : 'prenotazioni'}`)),
-      h('div', { class: 'stat' }, h('b', {}, String(minors)), h('span', {}, minors === 1 ? 'minorenne' : 'minorenni'), h('small', {}, `${pp.length - minors} maggiorenni`)),
-      h('div', { class: 'stat' }, h('b', {}, String(perDay[13])), h('span', {}, 'oggi'), h('small', {}, `${perDay[12]} ieri`))),
+      h('div', { class: 'lab' }, ui.school === 'all' && MODE === 'master' && !SINGLE ? 'Persone prenotate · tutte le scuole' : 'Persone prenotate'),
+      h('div', { class: 'big' }, String(pp.length), cap ? h('small', {}, ' su ' + cap) : null),
+      h('div', { class: 'sub' }, h('span', {}, `${L.length} ${L.length === 1 ? 'prenotazione' : 'prenotazioni'} · ${minors} ${minors === 1 ? 'minorenne' : 'minorenni'}`), h('span', {}, todayN ? '+' + todayN + ' oggi' : 'nessuna oggi')),
+      cap ? h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (pp.length / cap) * 100)}%` })) : null),
+    h('div', { class: 'acts' },
+      act('link', 'Crea link', 'per far prenotare', () => go('links'), true),
+      act('users', 'Prenotazioni', pp.length + (pp.length === 1 ? ' persona' : ' persone'), () => go('book', { filter: 'tutte', q: '' })),
+      ...(MODE === 'master' && !SINGLE ? [act('school', 'Scuole', schools.length + (schools.length === 1 ? ' scuola' : ' scuole'), () => go('schools'))] : [])),
+    h('div', { class: 'card' }, h('h2', {}, 'Da fare'),
+      h('div', { class: 'todo' }, todo.length ? todo.map(([n, t, s1, s2, icon, cls, f]) => h('button', { onclick: () => go('book', { filter: f, q: '' }) }, h('span', { class: 'ico ' + cls }, ic(icon)), h('span', { class: 't' }, t, h('small', {}, s1 + s2)), h('span', { class: 'c' }, String(n)), h('span', { class: 'go' }, ic('chev')))) : [h('div', { class: 'allok' }, bookings.length ? 'Tutto in regola ✓' : 'Nessuna prenotazione ancora')])),
+    h('div', { class: 'card' }, h('h2', {}, 'Soldi incassati', h('span', {}, pct + '%')),
+      h('div', { class: 'moneyl' }, h('b', {}, euro(got)), h('span', {}, 'su ' + euro(exp))),
+      h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${pct}%` }))),
     SINGLE ? totalsCard() : null,
     MODE === 'master' && !SINGLE && ui.school === 'all' ? schoolsCard() : null,
-    cap ? h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, 'Posti', h('span', {}, `${pp.length} / ${cap}`)), h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${Math.min(100, (pp.length / cap) * 100)}%;background:${pp.length > cap ? 'var(--bad)' : ''}` }))) : null,
-    h('div', { class: 'card' }, h('h2', {}, 'Da fare'),
-      h('div', { class: 'todo' }, todo.length ? todo.map(([n, t, s, icon, cls, f]) => h('button', { onclick: () => go('book', { filter: f, q: '' }) }, h('span', { class: 'ico ' + cls }, ic(icon)), h('span', { class: 't' }, t, h('small', {}, s)), h('span', { class: 'c' }, String(n)), h('span', { class: 'go' }, ic('chev')))) : [h('div', { class: 'allok' }, bookings.length ? 'Tutto in regola ✓' : 'Nessuna prenotazione ancora')])),
-    h('div', { class: 'grid g2d' },
-      h('div', { class: 'card' }, h('h2', {}, 'Pacchetti'),
-        h('div', { class: 'stack' }, Object.keys(PK).map((k) => h('i', { class: 'c-' + k.toLowerCase(), style: `flex:${byPk[k] || 0.001}` }))),
-        h('div', { class: 'leg' }, Object.values(PK).map((p) => h('div', {}, h('span', { class: 'sq c-' + p.id.toLowerCase() }), `${p.id} · ${p.name}`, h('b', {}, String(byPk[p.id] || 0)), h('small', {}, euro((byPk[p.id] || 0) * p.price)))))),
-      h('div', { class: 'card' }, h('h2', {}, 'Persone al giorno', h('span', {}, 'ultimi 14 gg')),
-        h('div', { class: 'spark' }, perDay.map((n, i) => h('i', { class: n ? 'on' : '', style: `height:${Math.max(4, (n / mx) * 100)}%`, title: `${dShort(days[i])}: ${n}` }))),
-        h('div', { class: 'sparkl' }, h('span', {}, dShort(days[0])), h('span', {}, 'oggi')))),
-    h('div', { class: 'card' }, h('h2', {}, 'Ultimi iscritti', h('button', { class: 'btn sm ghost', onclick: () => go('book', { filter: 'tutte', q: '' }) }, 'Vedi tutte')),
-      bookings.length ? h('div', { class: 'list', style: 'border:0;background:none' }, people().sort(byRecent).slice(0, 5).map((p) => rowOf(p))) : h('div', { class: 'empty' }, 'Ancora nessuna prenotazione.'))].filter(Boolean));
+    h('div', { class: 'card' }, h('h2', {}, 'Ultime prenotazioni', h('button', { class: 'btn sm ghost', onclick: () => go('book', { filter: 'tutte', q: '' }) }, 'Vedi tutte')),
+      bookings.length ? h('div', { class: 'list', style: 'border:0;background:none' }, people().sort(byRecent).slice(0, 3).map((p) => rowOf(p))) : h('div', { class: 'empty' }, 'Ancora nessuna prenotazione.'))].filter(Boolean));
 }
 
 /* ---------- PRENOTAZIONI ---------- */
@@ -315,7 +308,9 @@ function renderSheet() {
 }
 
 /* ---------- LINK DI PRENOTAZIONE ---------- */
-const linkUrl = (id) => new URL('../?l=' + id, location.href).href;
+const PATHL = () => !!(cfg && cfg.event && cfg.event.pathLinks) && !SINGLE;
+const schoolUrl = (sid) => location.origin + '/' + sid;
+const linkUrl = (l) => PATHL() ? schoolUrl(schoolOf(l)) + '?l=' + l.id : new URL('../?l=' + l.id, location.href).href;
 const usedBy = (id) => bookings.filter((b) => b.link === id && b.status !== 'annullata').reduce((s, b) => s + b.people.length, 0);
 async function syncLink(id) {
   const l = links.find((x) => x.id === id); if (!l) return;
@@ -339,7 +334,7 @@ function renderLinks() {
   const copy = async (txt) => { try { await navigator.clipboard.writeText(txt); flash('Link copiato', true, 1500); } catch { flash('Non riesco a copiare: tieni premuto sul link e copialo.'); } };
   const setMax = async (l, v) => { v = Math.max(l.used, Math.min(200, v)); if (v === l.max) return; try { await api((t) => SD.links.update(cfg, l.id, { max: v }, t)); l.max = v; renderLinks(); } catch (e) { if (e.message !== 'auth') flash(e.message); } };
   const card = (l) => {
-    const used = usedBy(l.id), full = l.used >= l.max, pct = Math.min(100, (l.used / l.max) * 100), url = linkUrl(l.id);
+    const used = usedBy(l.id), full = l.used >= l.max, pct = Math.min(100, (l.used / l.max) * 100), url = linkUrl(l);
     const nb = bookings.filter((b) => b.link === l.id).length;
     return h('div', { class: 'card lk-card' + (l.active ? '' : ' off') },
       h('div', { class: 'lk-h' }, h('div', {}, h('b', {}, l.label || 'Link senza nome'), h('small', {}, `${MODE === 'master' && ui.school === 'all' ? schoolName(schoolOf(l)) + ' · ' : ''}${nb} ${nb === 1 ? 'prenotazione' : 'prenotazioni'}`)),
@@ -394,12 +389,14 @@ const phoneIntl = (t) => { const d = (t || '').replace(/\D/g, ''); return !d ? '
 let lastCred = null;
 function renderSchools() {
   const nm = h('input', { type: 'text', placeholder: 'Nome della scuola (es. Liceo Fermi)', maxlength: 60, 'aria-label': 'Nome della scuola' });
+  const ad = h('input', { type: 'text', placeholder: 'Indirizzo del sito (es. gullaci)', maxlength: 30, autocapitalize: 'none', 'aria-label': 'Indirizzo del sito della scuola' });
   const ph = h('input', { type: 'tel', placeholder: 'Telefono per le prenotazioni', maxlength: 20, 'aria-label': 'Telefono' });
   const ig = h('input', { type: 'text', placeholder: 'Instagram (es. @astra.events)', maxlength: 40, 'aria-label': 'Instagram' });
   const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
   const create = async () => {
     const name = nm.value.trim(); if (name.length < 3) return flash('Scrivi il nome della scuola.');
-    let id = slug(name) || 'scuola'; if (id === 'all') id = 'scuola'; let n = 2; const base = id; while (schools.some((x) => x.id === id)) id = base + '-' + n++;
+    let id = slug(ad.value.trim() || name) || 'scuola'; if (['all', 'admin', 'scuola', 'snowday', 'index'].includes(id)) id += '-s';
+    if (schools.some((x) => x.id === id)) return flash('L’indirizzo “' + id + '” è già usato da un’altra scuola: scegline uno diverso.');
     const handle = ig.value.trim() ? '@' + ig.value.trim().replace(/^@/, '') : '';
     const doc = { name, phone: ph.value.trim(), phoneIntl: phoneIntl(ph.value), instagram: handle ? 'https://www.instagram.com/' + handle.slice(1) : '', handle };
     try {
@@ -427,6 +424,7 @@ function renderSchools() {
     const msg = cred ? `Accesso Snow Day per ${x.name}\nPannello: ${panelUrl()}\nEmail: ${cred.email}${cred.pw ? '\nPassword: ' + cred.pw : '\n(usa la password che hai già, o quella del link che ti è arrivato via email)'}` : '';
     return h('div', { class: 'card sch-card' },
       h('div', { class: 'sch-h' }, h('div', {}, h('b', {}, x.name), h('small', {}, `${st.n} persone · ${euro(st.got)} su ${euro(st.exp)} · ${st.nolink} link`)), h('button', { class: 'btn sm', type: 'button', onclick: () => { ui.school = x.id; applySchool(); renderSchoolSel(); go('book'); } }, 'Vedi dati')),
+      PATHL() ? h('div', { class: 'schurl' }, h('span', {}, 'Pagina della scuola'), h('b', {}, schoolUrl(x.id).replace(/^https?:\/\//, '')), h('button', { class: 'btn sm', type: 'button', onclick: () => copy(schoolUrl(x.id), 'Indirizzo copiato') }, 'Copia')) : null,
       h('div', { class: 'sec-l' }, 'Chi può accedere'),
       adm.length ? h('div', { class: 'adm' }, adm.map((e) => h('div', {}, h('span', {}, e), h('span', {}, h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => { try { await SD.sendReset(cfg, e); flash('Link per cambiare password inviato a ' + e, true, 2500); } catch (er) { flash(er.message); } } }, 'Reset password'), h('button', { class: 'btn sm danger', type: 'button', 'aria-label': 'Togli accesso', onclick: () => removeAdmin(x.id, e) }, 'Togli'))))) : h('p', { class: 'mut', style: 'margin:0;font-size:13px' }, 'Nessun accesso ancora. Aggiungi l’email di chi gestirà questa scuola.'),
       h('div', { class: 'frm' }, em, h('div', { class: 'inline' }, pw, h('button', { class: 'btn pri', type: 'button', onclick: () => addAdmin(x.id, em.value, pw.value) }, 'Crea accesso')),
@@ -442,7 +440,7 @@ function renderSchools() {
     schoolsErr ? h('div', { class: 'msg err' }, 'Le scuole non sono ancora attive: servono le nuove regole del database (Firebase → Firestore → Regole). Dettaglio: ' + schoolsErr) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Nuova scuola'),
       h('p', { class: 'mut', style: 'margin:0 0 12px;font-size:13px' }, 'Ogni scuola ha i suoi link, le sue prenotazioni e un pannello a parte: ' + panelUrl().replace(/^https?:\/\//, '')),
-      h('div', { class: 'frm' }, nm, ph, ig, h('button', { class: 'btn pri', type: 'button', onclick: create }, 'Aggiungi scuola'))),
+      h('div', { class: 'frm' }, nm, ad, ph, ig, h('button', { class: 'btn pri', type: 'button', onclick: create }, 'Aggiungi scuola'))),
     ...(schoolsErr ? [] : schools.map(card))].filter(Boolean));
 }
 
