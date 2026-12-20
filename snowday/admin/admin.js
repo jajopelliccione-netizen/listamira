@@ -156,17 +156,18 @@ function renderHome() {
         h('div', { class: 'spark' }, perDay.map((n, i) => h('i', { class: n ? 'on' : '', style: `height:${Math.max(4, (n / mx) * 100)}%`, title: `${dShort(days[i])}: ${n}` }))),
         h('div', { class: 'sparkl' }, h('span', {}, dShort(days[0])), h('span', {}, 'oggi')))),
     h('div', { class: 'card' }, h('h2', {}, 'Ultimi iscritti', h('button', { class: 'btn sm ghost', onclick: () => go('book', { filter: 'tutte', q: '' }) }, 'Vedi tutte')),
-      bookings.length ? h('div', { class: 'list', style: 'border:0;background:none' }, people().sort(byRecent).slice(0, 5).map(rowOf)) : h('div', { class: 'empty' }, 'Ancora nessuna prenotazione.'))].filter(Boolean));
+      bookings.length ? h('div', { class: 'list', style: 'border:0;background:none' }, people().sort(byRecent).slice(0, 5).map((p) => rowOf(p))) : h('div', { class: 'empty' }, 'Ancora nessuna prenotazione.'))].filter(Boolean));
 }
 
 /* ---------- PRENOTAZIONI ---------- */
 const FILTERS = [['tutte', 'Tutte', () => true], ['dapagare', 'Da pagare', (p) => !p.pagato], ['senzamodulo', 'Senza modulo', (p) => !p.modulo], ['complete', 'Complete', isDone]];
 const matchQ = (p) => !ui.q || ui.q.toLowerCase().split(/\s+/).every((w) => `${p.b.ref} ${p.nome} ${p.cognome} ${p.telefono}`.toLowerCase().includes(w));
 function ageTag(p) { return h('span', { class: 'ages' }, p.fascia === 'minorenne' ? h('span', { class: 'age min' }, '⚠ MINORENNE') : h('span', { class: 'age mag' }, 'MAGGIORENNE')); }
-function rowOf(p) {
+function rowOf(p, pos) {
   const b = p.b, g = b.people.length;
+  let hue = 0; for (const c of b.ref) hue = (hue * 31 + c.charCodeAt(0)) % 360;
   const chip = (on, label, key) => h('button', { class: 'pill' + (on ? ' on' : ''), type: 'button', 'aria-label': label, onclick: (e) => { e.stopPropagation(); setPerson(b, p.idx, { [key]: !p[key] }); } }, label);
-  return h('div', { class: 'row' + (isDone(p) ? ' ok' : ''), role: 'button', tabindex: 0, onclick: () => openSheet(b.id, p.idx), onkeydown: (e) => { if (e.key === 'Enter') openSheet(b.id, p.idx); } },
+  return h('div', { class: 'row' + (isDone(p) ? ' ok' : '') + (pos ? ' g g-' + pos : ''), style: pos ? `--gc:hsl(${hue} 85% 65%)` : null, role: 'button', tabindex: 0, onclick: () => openSheet(b.id, p.idx), onkeydown: (e) => { if (e.key === 'Enter') openSheet(b.id, p.idx); } },
     h('span', { class: 'av' }, initials(p)),
     h('span', { class: 'rm' }, h('b', {}, fullName(p)), ageTag(p), h('small', {}, g > 1 ? `${b.ref} · gruppo di ${g}` : `${b.ref} · ${dShort(b.createTime)}`)),
     h('span', { class: 'rr' }, h('b', {}, euro(price(p))), h('span', { class: 'pills' }, chip(p.pagato, '€', 'pagato'), chip(p.modulo, 'Modulo', 'modulo'))));
@@ -183,7 +184,7 @@ function updateBook() {
   const cnt = (fn) => people().filter((p) => fn(p) && matchQ(p)).length;
   document.querySelectorAll('#v-book .fc').forEach((el, i) => { el.querySelector('em').textContent = String(cnt(FILTERS[i][2])); el.setAttribute('aria-pressed', String(ui.filter === FILTERS[i][0])); });
   $('#bk-count').textContent = `${list.length} ${list.length === 1 ? 'persona' : 'persone'}`;
-  $('#bk-list').replaceChildren(...(list.length ? list.map(rowOf) : [h('div', { class: 'empty' }, bookings.length ? 'Nessuna persona con questi filtri.' : 'Ancora nessuna prenotazione.')]));
+  $('#bk-list').replaceChildren(...(list.length ? list.map((p, i) => { const same = (q) => q && q.b === p.b && q.b.people.length > 1; const pv = same(list[i - 1]), nx = same(list[i + 1]); return rowOf(p, p.b.people.length > 1 && (pv || nx) ? (pv && nx ? 'mid' : pv ? 'end' : 'start') : ''); }) : [h('div', { class: 'empty' }, bookings.length ? 'Nessuna persona con questi filtri.' : 'Ancora nessuna prenotazione.')]));
 }
 function renderBook() {
   const q = h('input', { type: 'search', placeholder: 'Cerca nome, telefono o codice', value: ui.q || '', 'aria-label': 'Cerca', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', oninput: (e) => { ui.q = e.target.value; updateBook(); } });
