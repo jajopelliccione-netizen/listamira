@@ -1,4 +1,6 @@
 'use strict';
+/* replaceChildren ignora null/false (altrimenti scrive la parola "null") */
+{ const rc = Element.prototype.replaceChildren; Element.prototype.replaceChildren = function (...k) { return rc.apply(this, k.flat().filter((c) => c != null && c !== false)); }; }
 const $ = (s, r = document) => r.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -419,12 +421,12 @@ function renderSchools() {
           try { await api((t) => SD.schools.update(cfg, x.id, d, t)); Object.assign(x, d); renderSchoolSel(); renderSchools(); flash('Salvato', true, 1500); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, 'Salva'),
           x.id !== 'mirai' && !st.bk && !st.nolink ? h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { if (!confirm(`Eliminare la scuola “${x.name}”?`)) return; try { await api((t) => SD.schools.remove(cfg, x.id, t)); await api((t) => SD.access.remove(cfg, x.id, t)); schools = schools.filter((y) => y !== x); delete access[x.id]; if (ui.school === x.id) ui.school = 'all'; applySchool(); renderSchoolSel(); renderSchools(); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, 'Elimina scuola') : null)));
   };
-  $('#v-schools').replaceChildren(
+  $('#v-schools').replaceChildren(...[
     schoolsErr ? h('div', { class: 'msg err' }, 'Le scuole non sono ancora attive: servono le nuove regole del database (Firebase → Firestore → Regole). Dettaglio: ' + schoolsErr) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Nuova scuola'),
       h('p', { class: 'mut', style: 'margin:0 0 12px;font-size:13px' }, 'Ogni scuola ha i suoi link, le sue prenotazioni e un pannello a parte: ' + panelUrl().replace(/^https?:\/\//, '')),
       h('div', { class: 'frm' }, nm, ph, ig, h('button', { class: 'btn pri', type: 'button', onclick: create }, 'Aggiungi scuola'))),
-    ...(schoolsErr ? [] : schools.map(card)));
+    ...(schoolsErr ? [] : schools.map(card))].filter(Boolean));
 }
 
 /* ---------- LISTE ---------- */
