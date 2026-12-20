@@ -18,14 +18,17 @@
     try { link = await SD.links.get(cfg, token); } catch { link = null; }
     why = !link ? 'invalid' : !link.active ? 'invalid' : link.used >= link.max ? 'full' : 'ok';
   } else if (token) why = 'invalid';
-  /* scuola del link (i link senza scuola sono di Mirai) */
-  const schoolId = (link && link.school) || 'mirai';
+  /* scuola: dal link, oppure dall'indirizzo (es. snowday.astraevents.net/gullaci) */
+  const seg = ev.pathLinks ? (location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase() : '';
+  const slugOk = /^[a-z0-9-]{2,40}$/.test(seg) && !['admin', 'scuola', 'snowday', 'index'].includes(seg);
+  const schoolId = (link && link.school) || (slugOk ? seg : 'mirai');
   let school = null;
-  if (link && schoolId !== 'mirai') { try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; } }
+  if (schoolId !== 'mirai') { try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; } }
   const isMirai = schoolId === 'mirai' || !school;
-  /* sul sito di Astra Events (defaultBrand = astra) chi apre la pagina senza link vede solo Astra, senza Mirai né scuola */
-  const neutral = ev.defaultBrand === 'astra' && !link;
+  /* sul sito di Astra Events (defaultBrand = astra) la home generale è solo Astra; ogni scuola ha la sua pagina */
+  const neutral = ev.defaultBrand === 'astra' && !link && !(slugOk && (seg === 'mirai' || school));
   const showMirai = isMirai && !neutral;
+  if (neutral) { const ti = document.querySelector('.title img'); if (ti) ti.src = 'img/title-home.webp'; const kk = document.querySelector('.kicker'); if (kk) kk.hidden = true; }
   const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
     : { name: school.name, phone: school.phone || ev.contactPhone, phoneIntl: school.phoneIntl || ev.contactPhoneIntl, instagram: school.instagram || ev.contactInstagram, handle: school.handle || ev.contactInstagramHandle };
   const remaining = link && why === 'ok' ? link.max - link.used : 0;

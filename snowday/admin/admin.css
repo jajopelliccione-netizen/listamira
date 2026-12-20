@@ -312,3 +312,13 @@ body{overscroll-behavior-y:none}
 .tabbar{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:1fr}
 .tab{min-width:0;font-size:10px;white-space:nowrap}
 #school-sel{width:auto}
+
+/* home semplificata */
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:12px 0}
+.act{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;min-height:92px;border-radius:16px;border:1px solid var(--line,rgba(255,255,255,.1));background:var(--s2,#171244);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.act.pri{background:linear-gradient(180deg,#fcc83a,#f0a500);color:#1b1450;border-color:transparent}
+.act .ai{width:26px;height:26px;display:grid;place-items:center;margin-bottom:6px}.act .ai svg{width:24px;height:24px}
+.act b{font-size:15px}.act small{font-size:12px;opacity:.75}
+.moneyl{display:flex;align-items:baseline;gap:8px;margin:2px 0 10px}.moneyl b{font-size:26px;letter-spacing:-.03em}.moneyl span{color:var(--mut,#b9b0f5);font-size:14px}
+.schurl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--s3,#201a58);font-size:13px}
+.schurl b{flex:1;min-width:0;word-break:break-all}
