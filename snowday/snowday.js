@@ -49,10 +49,24 @@
   document.querySelectorAll('[data-ev="deadline"]').forEach((n) => (n.textContent = SD.dateIT(ev.deadline)));
   document.querySelectorAll('[data-ev="minAge"]').forEach((n) => (n.textContent = ev.minAge));
   $('#c-pay-t').textContent = `Ho capito che si paga in contanti e che soldi e modulo di adesione firmato vanno consegnati entro il ${SD.dateIT(ev.deadline)}, fino a esaurimento dei posti.`;
-  $('#foot-contact').append('Domande? ', h('a', { href: 'mailto:' + ev.contactEmail }, ev.contactEmail), ' · ', h('a', { href: SC.instagram, rel: 'noopener' }, SC.handle));
+  $('#foot-contact').append('Domande? ', h('a', { href: 'mailto:' + ev.contactEmail }, ev.contactEmail), ...(isMirai ? [' · ', h('a', { href: SC.instagram, rel: 'noopener' }, SC.handle)] : []));
   /* contatti dell'avviso "posti in esaurimento" e marchio della scuola */
   const gt = $('#gate-tel'); gt.textContent = SC.phone; gt.href = 'tel:+' + SC.phoneIntl;
   const gi = $('#gate-ig'); gi.textContent = SC.handle; gi.href = SC.instagram; $('#gate-ig2').href = SC.instagram; $('#gate-wa').href = 'https://wa.me/' + SC.phoneIntl;
+  /* home generale di Astra (nessun link, nessuna scuola): invito a scriverci */
+  if (neutral && !link) {
+    const g = $('#gate'), t = g.querySelector('h3'); if (t) t.textContent = 'Vuoi portare lo Snow Day nella tua scuola?';
+    $('#gate-tel').closest('p').replaceChildren('Sei rappresentante di istituto, ne conosci uno o vuoi partecipare come esterno? Scrivici al ', h('b', {}, h('a', { href: 'tel:+' + SC.phoneIntl }, SC.phone)), h('br'), 'oppure su Instagram a ', h('b', {}, h('a', { href: SC.instagram, target: '_blank', rel: 'noopener' }, SC.handle)));
+  }
+  /* le scuole: solo numeri di telefono (anche più di uno), niente Instagram */
+  if (!isMirai) {
+    const intl = (t) => { const d = String(t).replace(/\D/g, ''); return d.startsWith('39') && d.length > 10 ? d : '39' + d; };
+    const parse = (t) => { const m = String(t).match(/^(.*?)[\s:–-]*(\+?\d[\d\s]{6,})$/); const num = (m ? m[2] : String(t)).trim(); return { label: m ? m[1].trim() : '', num, intl: intl(num) }; };
+    const list = (Array.isArray(school.phones) && school.phones.length ? school.phones.map(parse) : [{ label: '', num: SC.phone, intl: SC.phoneIntl }]).filter((x) => x.num);
+    const gp = $('#gate-tel').closest('p'), gb = document.querySelector('#gate .gate-btns');
+    gp.replaceChildren('Per prenotare scrivi o chiama:', ...list.map((x) => h('div', { style: 'margin-top:6px' }, x.label ? x.label + ' · ' : '', h('b', {}, h('a', { href: 'tel:+' + x.intl }, x.num)))));
+    gb.replaceChildren(...list.map((x, i) => h('a', { class: 'btn ' + (i ? 'btn-line' : 'btn-gold'), href: 'https://wa.me/' + x.intl, target: '_blank', rel: 'noopener' }, 'WhatsApp' + (list.length > 1 ? ' · ' + (x.label || x.num) : ''))));
+  }
   if (!showMirai) { const lm = $('#lg-mirai'); if (lm) lm.hidden = true; $('#foot-mirai').hidden = true; $('#foot-logo').src = 'img/astra.png'; $('#foot-logo').style.cssText = 'width:auto;height:34px'; }
   if (neutral || !SC.name) { $('#school-name').hidden = true; $('#foot-collab').hidden = true; }
   $('#foot-school').textContent = SC.name;

@@ -388,21 +388,22 @@ function renderNoAccess() {
 const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 const genPw = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(10))].map((b) => c[b % c.length]).join(''); };
 const panelUrl = () => new URL('../scuola/', location.href).href;
+const phonesArea = (v) => h('textarea', { rows: 3, placeholder: 'Numeri per prenotare, uno per riga (es. Mario 333 1234567)', maxlength: 400, 'aria-label': 'Numeri di telefono' }, v || '');
+const phLines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 10);
+const phDoc = (t) => { const L = phLines(t), f = (L[0] || '').match(/\+?\d[\d\s]{6,}\s*$/); const n = f ? f[0].trim() : ''; return { phones: L, phone: n, phoneIntl: phoneIntl(n) }; };
 const phoneIntl = (t) => { const d = (t || '').replace(/\D/g, ''); return !d ? '' : d.startsWith('39') && d.length > 10 ? d : '39' + d; };
 let lastCred = null;
 function renderSchools() {
   const nm = h('input', { type: 'text', placeholder: 'Nome della scuola (es. Liceo Fermi)', maxlength: 60, 'aria-label': 'Nome della scuola' });
   const pgc = chk('Pagina personalizzata con il nome della scuola', false);
   const ad = h('input', { type: 'text', placeholder: 'Indirizzo del sito (es. gullace)', maxlength: 30, autocapitalize: 'none', 'aria-label': 'Indirizzo del sito della scuola' });
-  const ph = h('input', { type: 'tel', placeholder: 'Telefono per le prenotazioni', maxlength: 20, 'aria-label': 'Telefono' });
-  const ig = h('input', { type: 'text', placeholder: 'Instagram (es. @astra.events)', maxlength: 40, 'aria-label': 'Instagram' });
+  const ph = phonesArea('');
   const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
   const create = async () => {
     const name = nm.value.trim(); if (name.length < 3) return flash('Scrivi il nome della scuola.');
     let id = slug((pgc.i.checked && ad.value.trim()) || name) || 'scuola'; if (['all', 'admin', 'scuola', 'snowday', 'index'].includes(id)) id += '-s';
     if (schools.some((x) => x.id === id || x.slug === id)) return flash('L’indirizzo “' + id + '” è già usato da un’altra scuola: scegline uno diverso.');
-    const handle = ig.value.trim() ? '@' + ig.value.trim().replace(/^@/, '') : '';
-    const doc = { name, ...(pgc.i.checked ? { page: true } : {}), phone: ph.value.trim(), phoneIntl: phoneIntl(ph.value), instagram: handle ? 'https://www.instagram.com/' + handle.slice(1) : '', handle };
+    const doc = { name, ...(pgc.i.checked ? { page: true } : {}), ...phDoc(ph.value) };
     try {
       await api((t) => SD.schools.create(cfg, doc, { id, token: t })); await api((t) => SD.access.create(cfg, { admins: [] }, { id, token: t }));
       schools.push({ id, ...doc }); access[id] = []; renderSchoolSel(); renderSchools(); flash('Scuola aggiunta', true, 1800);
@@ -424,7 +425,7 @@ function renderSchools() {
     const st = stat(x.id), adm = access[x.id] || [];
     const eAd = h('input', { type: 'text', value: x.slug || x.id, maxlength: 30, autocapitalize: 'none', placeholder: 'Indirizzo del sito (es. gullace)', 'aria-label': 'Indirizzo del sito' });
     const ePg = chk('Pagina personalizzata (' + schoolUrl(x.id).replace(/^https?:\/\//, '') + ')', x.page);
-    const nName = h('input', { type: 'text', value: x.name, maxlength: 60, 'aria-label': 'Nome' }), nPh = h('input', { type: 'tel', value: x.phone || '', maxlength: 20, placeholder: 'Telefono', 'aria-label': 'Telefono' }), nIg = h('input', { type: 'text', value: x.handle || '', maxlength: 40, placeholder: '@instagram', 'aria-label': 'Instagram' });
+    const nName = h('input', { type: 'text', value: x.name, maxlength: 60, 'aria-label': 'Nome' }), nPh = phonesArea((x.phones && x.phones.length ? x.phones : (x.phone ? [x.phone] : [])).join('\n'));
     const em = h('input', { type: 'text', inputmode: 'email', placeholder: 'Email del rappresentante', autocomplete: 'off', 'aria-label': 'Email' }), pw = h('input', { type: 'text', value: genPw(), 'aria-label': 'Password', autocomplete: 'off' });
     const cred = lastCred && lastCred.sid === x.id ? lastCred : null;
     const msg = cred ? `Accesso Snow Day per ${x.name}\nPannello: ${panelUrl()}\nEmail: ${cred.email}${cred.pw ? '\nPassword: ' + cred.pw : '\n(usa la password che hai già, o quella del link che ti è arrivato via email)'}` : '';
@@ -437,10 +438,10 @@ function renderSchools() {
         h('small', { class: 'mut' }, 'Crea un account con questa password (puoi cambiarla) e lo collega alla scuola. Poi mandagli i dati.')),
       cred ? h('div', { class: 'cred' }, h('b', {}, 'Dati da mandare al rappresentante'), h('pre', {}, msg), h('div', { class: 'lk-act' }, h('button', { class: 'btn sm pri', type: 'button', onclick: () => copy(msg, 'Dati copiati') }, 'Copia'), h('a', { class: 'btn sm', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(msg) }, ic('chat'), 'WhatsApp'))) : null,
       h('details', { class: 'sch-edit' }, h('summary', {}, 'Modifica nome e contatti'),
-        h('div', { class: 'frm' }, nName, nPh, nIg, PATHL() ? ePg.row : null, PATHL() ? eAd : null, h('button', { class: 'btn sm', type: 'button', onclick: async () => {
+        h('div', { class: 'frm' }, nName, nPh, PATHL() ? ePg.row : null, PATHL() ? eAd : null, h('button', { class: 'btn sm', type: 'button', onclick: async () => {
           const newAd = slug(eAd.value.trim()) || x.id;
           if (PATHL() && schools.some((y) => y.id !== x.id && (y.id === newAd || y.slug === newAd))) return flash('L’indirizzo “' + newAd + '” è già usato da un’altra scuola.');
-          const d = { name: nName.value.trim() || x.name, ...(PATHL() ? { slug: newAd } : {}), page: PATHL() ? ePg.i.checked : !!x.page, phone: nPh.value.trim(), phoneIntl: phoneIntl(nPh.value), handle: nIg.value.trim() ? '@' + nIg.value.trim().replace(/^@/, '') : '' }; d.instagram = d.handle ? 'https://www.instagram.com/' + d.handle.slice(1) : '';
+          const d = { name: nName.value.trim() || x.name, ...(PATHL() ? { slug: newAd } : {}), page: PATHL() ? ePg.i.checked : !!x.page, ...phDoc(nPh.value) };
           try { await api((t) => SD.schools.update(cfg, x.id, d, t)); Object.assign(x, d); renderSchoolSel(); renderSchools(); flash('Salvato', true, 1500); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, 'Salva'),
           x.id !== 'mirai' && !st.bk && !st.nolink ? h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { if (!confirm(`Eliminare la scuola “${x.name}”?`)) return; try { await api((t) => SD.schools.remove(cfg, x.id, t)); await api((t) => SD.access.remove(cfg, x.id, t)); schools = schools.filter((y) => y !== x); delete access[x.id]; if (ui.school === x.id) ui.school = 'all'; applySchool(); renderSchoolSel(); renderSchools(); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, 'Elimina scuola') : null)));
   };
@@ -448,7 +449,7 @@ function renderSchools() {
     schoolsErr ? h('div', { class: 'msg err' }, 'Le scuole non sono ancora attive: servono le nuove regole del database (Firebase → Firestore → Regole). Dettaglio: ' + schoolsErr) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Nuova scuola'),
       h('p', { class: 'mut', style: 'margin:0 0 12px;font-size:13px' }, 'Ogni scuola ha i suoi link, le sue prenotazioni e un pannello a parte: ' + panelUrl().replace(/^https?:\/\//, '')),
-      h('div', { class: 'frm' }, nm, ph, ig, pgc.row, ad, h('button', { class: 'btn pri', type: 'button', onclick: create }, 'Aggiungi scuola'))),
+      h('div', { class: 'frm' }, nm, ph, pgc.row, ad, h('button', { class: 'btn pri', type: 'button', onclick: create }, 'Aggiungi scuola'))),
     ...(schoolsErr ? [] : schools.map(card))].filter(Boolean));
 }
 
