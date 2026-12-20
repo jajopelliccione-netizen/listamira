@@ -31,6 +31,7 @@ const IC = {
 const ic = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.9'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.innerHTML = IC[n]; return s; };
 
 const MODE = document.body.dataset.mode === 'school' ? 'school' : 'master'; // pannello Mirai (tutte le scuole) o pannello di una scuola
+const SINGLE = document.body.dataset.mode === 'mirai'; // pannello solo Mirai: niente scuole, vede solo le sue prenotazioni
 const KEY = MODE === 'school' ? 'sd-school' : 'mira-admin';
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('sd-' + k); localStorage.setItem('sd-' + k, v); } catch { /* */ } return null; };
 let cfg, PK = {}, bookings = [], links = [], linksErr = '';
@@ -104,7 +105,12 @@ async function load(manual) {
   const btn = $('#refresh'); btn.classList.add('spin');
   try {
     noAccess = false;
-    if (MODE === 'master') {
+    if (SINGLE) {
+      schools = [{ id: 'mirai', ...MIRAI }]; access = {}; schoolsErr = ''; ui.school = 'mirai';
+      const docs = await api((t) => SD.db.list(cfg, t));
+      ALLB = docs.filter((d) => Array.isArray(d.people) && (d.school || 'mirai') === 'mirai').sort((a, c) => c.createTime.localeCompare(a.createTime));
+      try { ALLL = (await api((t) => SD.links.list(cfg, t))).filter((l) => (l.school || 'mirai') === 'mirai'); linksErr = ''; } catch (e) { if (e.message === 'auth') throw e; ALLL = []; linksErr = e.message; }
+    } else if (MODE === 'master') {
       schoolsErr = '';
       try { // senza le nuove regole Firestore le scuole non sono ancora attive: il pannello funziona come prima
         const accs = await api((t) => SD.access.list(cfg, t)); // solo l'admin Mirai può leggerlo
@@ -140,7 +146,7 @@ function renderSchoolSel() {
   const sel = $('#school-sel'); if (!sel) return;
   const opts = [...(MODE === 'master' ? [['all', 'Tutte le scuole']] : []), ...schools.map((x) => [x.id, x.name])];
   sel.replaceChildren(...opts.map(([v, t]) => h('option', { value: v, selected: ui.school === v }, t)));
-  sel.value = ui.school; sel.hidden = opts.length < 2 && MODE === 'school';
+  sel.value = ui.school; sel.hidden = SINGLE || (opts.length < 2 && MODE === 'school');
   const nm = $('#school-name'); if (nm) { nm.textContent = MODE === 'school' && schools.length === 1 ? schools[0].name : ''; nm.hidden = !nm.textContent; }
 }
 async function save(b, data, okMsg, keepSheet) {
@@ -151,7 +157,7 @@ async function save(b, data, okMsg, keepSheet) {
 }
 
 /* ---------- navigazione ---------- */
-const VIEWS = [['home', 'Riepilogo', 'home'], ['book', 'Prenotazioni', 'users'], ['links', 'Link', 'link'], ...(MODE === 'master' ? [['schools', 'Scuole', 'school']] : []), ['lists', 'Liste', 'list'], ['tools', 'Strumenti', 'tools']];
+const VIEWS = [['home', 'Riepilogo', 'home'], ['book', 'Prenotazioni', 'users'], ['links', 'Link', 'link'], ...(MODE === 'master' && !SINGLE ? [['schools', 'Scuole', 'school']] : []), ['lists', 'Liste', 'list'], ['tools', 'Strumenti', 'tools']];
 function badgeCount() { return people().filter((p) => !p.pagato).length; }
 function renderNav() {
   const n = badgeCount();
@@ -193,7 +199,7 @@ function renderHome() {
       h('div', { class: 'stat' }, h('b', {}, String(pp.length)), h('span', {}, pp.length === 1 ? 'persona' : 'persone'), h('small', {}, `${L.length} ${L.length === 1 ? 'prenotazione' : 'prenotazioni'}`)),
       h('div', { class: 'stat' }, h('b', {}, String(minors)), h('span', {}, minors === 1 ? 'minorenne' : 'minorenni'), h('small', {}, `${pp.length - minors} maggiorenni`)),
       h('div', { class: 'stat' }, h('b', {}, String(perDay[13])), h('span', {}, 'oggi'), h('small', {}, `${perDay[12]} ieri`))),
-    MODE === 'master' && ui.school === 'all' ? schoolsCard() : null,
+    MODE === 'master' && !SINGLE && ui.school === 'all' ? schoolsCard() : null,
     cap ? h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, 'Posti', h('span', {}, `${pp.length} / ${cap}`)), h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${Math.min(100, (pp.length / cap) * 100)}%;background:${pp.length > cap ? 'var(--bad)' : ''}` }))) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Da fare'),
       h('div', { class: 'todo' }, todo.length ? todo.map(([n, t, s, icon, cls, f]) => h('button', { onclick: () => go('book', { filter: f, q: '' }) }, h('span', { class: 'ico ' + cls }, ic(icon)), h('span', { class: 't' }, t, h('small', {}, s)), h('span', { class: 'c' }, String(n)), h('span', { class: 'go' }, ic('chev')))) : [h('div', { class: 'allok' }, bookings.length ? 'Tutto in regola ✓' : 'Nessuna prenotazione ancora')])),
@@ -317,7 +323,7 @@ async function syncLink(id) {
 const newToken = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
 function renderLinks() {
   const lab = h('input', { type: 'text', placeholder: 'Nome del link (es. Classe 4A, Mario)', maxlength: 60, 'aria-label': 'Nome del link' });
-  const schSel = MODE === 'master' ? h('select', { 'aria-label': 'Scuola del link' }, schools.map((x) => h('option', { value: x.id, selected: ui.school === x.id }, x.name))) : null;
+  const schSel = MODE === 'master' && !SINGLE ? h('select', { 'aria-label': 'Scuola del link' }, schools.map((x) => h('option', { value: x.id, selected: ui.school === x.id }, x.name))) : null;
   const max = h('input', { type: 'number', min: 1, max: 200, inputmode: 'numeric', value: '10', 'aria-label': 'Numero massimo di persone' });
   const create = async () => {
     const m = Math.round(Number(max.value));
