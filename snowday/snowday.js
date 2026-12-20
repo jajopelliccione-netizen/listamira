@@ -25,8 +25,9 @@
   let school = null;
   if (schoolId !== 'mirai') { try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; } }
   const isMirai = schoolId === 'mirai' || !school;
+  const custom = !!(school && school.page === true && !isMirai); // pagina personalizzata: solo per le scuole che l'hanno attivata
   /* sul sito di Astra Events (defaultBrand = astra) la home generale è solo Astra; ogni scuola ha la sua pagina */
-  const neutral = ev.defaultBrand === 'astra' && !link && !(slugOk && (seg === 'mirai' || school));
+  const neutral = ev.defaultBrand === 'astra' && !custom && !(schoolId === 'mirai' && (link || (slugOk && seg === 'mirai')));
   const showMirai = isMirai && !neutral;
   if (neutral) { const ti = document.querySelector('.title img'); if (ti) ti.src = 'img/title-home.webp'; const kk = document.querySelector('.kicker'); if (kk) kk.hidden = true; }
   const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
