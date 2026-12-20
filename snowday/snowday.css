@@ -309,10 +309,6 @@ a,button,label,input,select,textarea{touch-action:manipulation}
 @media(max-height:620px){.hero{padding-top:12px}.pres{margin-top:8px}.kicker{margin-bottom:8px}}
 
 /* ---------- scorrimento guidato e fluido ---------- */
-html{scroll-snap-type:y proximity;scroll-padding-top:0;overscroll-behavior-y:none}
-.hero,main>section,.foot{scroll-snap-align:start}
-.sec,.snow{scroll-margin-top:0}
-@media(prefers-reduced-motion:reduce){html{scroll-snap-type:none}}
 /* meno vuoto tra prenotazione e info */
 .snow{padding-bottom:28px}
 .snow-2{padding-top:28px}
@@ -325,7 +321,7 @@ html{scroll-snap-type:y proximity;scroll-padding-top:0;overscroll-behavior-y:non
 }
 
 /* striscia modulo obbligatorio */
-.modbar{background:linear-gradient(90deg,#f5b221,#ffd24a);color:#241257;scroll-snap-align:start}
+.modbar{background:linear-gradient(90deg,#f5b221,#ffd24a);color:#241257}
 .mb-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:14px 0}
 .mb-t{display:grid;gap:1px}.mb-t b{font:700 1.05rem var(--display)}.mb-t span{font-size:.88rem;font-weight:600}
 .mb-b{display:flex;gap:8px;flex-wrap:wrap}
