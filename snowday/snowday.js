@@ -21,14 +21,21 @@
   /* scuola: dal link, oppure dall'indirizzo (es. snowday.astraevents.net/gullaci) */
   const seg = ev.pathLinks ? (location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase() : '';
   const slugOk = /^[a-z0-9-]{2,40}$/.test(seg) && !['admin', 'scuola', 'snowday', 'index'].includes(seg);
-  const schoolId = (link && link.school) || (slugOk ? seg : 'mirai');
+  let schoolId = (link && link.school) || (slugOk ? seg : 'mirai');
   let school = null;
-  if (schoolId !== 'mirai') { try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; } }
+  if (schoolId !== 'mirai') {
+    try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; }
+    if (!school && !link && slugOk) { try { const f = await SD.where(cfg, 'snowday_schools', 'slug', 'EQUAL', seg); if (f[0]) { school = f[0]; schoolId = f[0].id; } } catch { school = null; } } // indirizzo diverso dal codice interno
+  }
   const isMirai = schoolId === 'mirai' || !school;
   const custom = !!(school && school.page === true && !isMirai); // pagina personalizzata: solo per le scuole che l'hanno attivata
   /* sul sito di Astra Events (defaultBrand = astra) la home generale è solo Astra; ogni scuola ha la sua pagina */
   const neutral = ev.defaultBrand === 'astra' && !custom && !(schoolId === 'mirai' && (link || (slugOk && seg === 'mirai')));
   const showMirai = isMirai && !neutral;
+  if (custom) { // grafica dedicata alla scuola (img/title-<indirizzo>.webp), se esiste
+    const ti = document.querySelector('.title img'), sn0 = document.querySelector('#school-name'), pic = new Image(), file = 'img/title-' + (school.slug || schoolId) + '.webp';
+    pic.onload = () => { ti.src = file; if (sn0) { sn0.hidden = true; sn0.dataset.off = '1'; } }; pic.src = file;
+  }
   if (neutral) { const ti = document.querySelector('.title img'); if (ti) ti.src = 'img/title-home.webp'; const kk = document.querySelector('.kicker'); if (kk) kk.hidden = true; }
   const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
     : { name: school.name, phone: school.phone || ev.contactPhone, phoneIntl: school.phoneIntl || ev.contactPhoneIntl, instagram: school.instagram || ev.contactInstagram, handle: school.handle || ev.contactInstagramHandle };
