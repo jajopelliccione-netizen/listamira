@@ -274,3 +274,13 @@ body{overscroll-behavior-y:none}
 .age{font-size:11.5px;font-weight:800;letter-spacing:.04em;border-radius:7px;padding:3px 8px;line-height:1.2}
 .age.min{background:#fbbf24;color:#2b1d00}
 .age.mag{background:#7c9cff26;color:#b9caff;border:1px solid #7c9cff55}
+
+/* gruppi: pagato/modulo per ogni persona */
+.person .tiles{gap:8px}
+.person .tile{min-height:84px;padding:11px;border-radius:14px}
+.person .tile .tk{margin-bottom:2px}.person .tile .tk svg{width:20px;height:20px}.person .tile .ck{width:24px;height:24px}
+.person .tile .tl{font-size:15px}.person .tile .ts{font-size:12px}
+.person.hl{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.grpnote{font-size:12.5px;color:var(--mut);background:var(--s2);border-radius:12px;padding:10px 12px;line-height:1.4}
+.sh-tot{flex-wrap:wrap;gap:4px 12px}
+.sh-tot>span{display:grid;gap:2px}.sh-tot>span small{display:inline}.sh-tot>span>small:last-child{display:block;font-size:11.5px;color:var(--dim)}

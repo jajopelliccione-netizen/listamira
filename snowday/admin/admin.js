@@ -66,7 +66,9 @@ $('#login-form').addEventListener('submit', async (e) => {
 const price = (p) => (PK[p.pacchetto] ? PK[p.pacchetto].price : 0);
 const total = (b) => b.people.reduce((s, p) => s + price(p), 0);
 const live = () => bookings.filter((b) => b.status !== 'annullata');
-const isDone = (b) => b.status !== 'annullata' && b.pagato && b.autorizzazione;
+const paidOf = (p, b) => (typeof p.pagato === 'boolean' ? p.pagato : !!b.pagato);
+const modOf = (p, b) => (typeof p.modulo === 'boolean' ? p.modulo : !!b.autorizzazione);
+const isDone = (p) => p.pagato && p.modulo;
 const euro = SD.euro;
 const dShort = (iso) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
 const dFull = (iso) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -75,7 +77,13 @@ const initials = (p) => ((p.nome[0] || '') + (p.cognome[0] || '')).toUpperCase()
 const ageOf = (p) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.nascita || ''); if (!m) return null; const [ey, em, ed] = cfg.event.date.split('-').map(Number); return ey - +m[1] - (em < +m[2] || (em === +m[2] && ed < +m[3]) ? 1 : 0); };
 const dob = (p) => (p.nascita ? p.nascita.split('-').reverse().join('/') : '—');
 const waNum = (t) => { const d = t.replace(/\D/g, ''); return t.startsWith('+') || d.startsWith('39') ? d : '39' + d; };
-const people = () => live().flatMap((b) => b.people.map((p) => ({ ...p, b })));
+const people = () => live().flatMap((b) => b.people.map((p, idx) => ({ ...p, idx, b, pagato: paidOf(p, b), modulo: modOf(p, b) })));
+const byRecent = (a, c) => new Date(c.b.createTime) - new Date(a.b.createTime) || a.idx - c.idx;
+/* pagato e modulo sono di ogni singola persona, anche nei gruppi */
+function setPerson(b, idx, patch, msg) {
+  const arr = b.people.map((p, k) => ({ ...p, pagato: paidOf(p, b), modulo: modOf(p, b), ...(k === idx ? patch : {}) }));
+  return save(b, { people: arr, pagato: arr.every((p) => p.pagato), autorizzazione: arr.every((p) => p.modulo) }, msg, true);
+}
 const byName = (a, c) => a.cognome.localeCompare(c.cognome, 'it') || a.nome.localeCompare(c.nome, 'it');
 
 async function load(manual) {
@@ -97,7 +105,7 @@ async function save(b, data, okMsg, keepSheet) {
 
 /* ---------- navigazione ---------- */
 const VIEWS = [['home', 'Riepilogo', 'home'], ['book', 'Prenotazioni', 'users'], ['links', 'Link', 'link'], ['lists', 'Liste', 'list'], ['tools', 'Strumenti', 'tools']];
-function badgeCount() { return live().filter((b) => !b.pagato).length; }
+function badgeCount() { return people().filter((p) => !p.pagato).length; }
 function renderNav() {
   const n = badgeCount();
   $('#tabbar').replaceChildren(...VIEWS.map(([id, label, icon]) => h('button', { class: 'tab', 'aria-current': ui.view === id ? 'page' : 'false', onclick: () => go(id) }, ic(icon), label, id === 'book' && n ? h('span', { class: 'dot' }, String(n)) : null)));
@@ -115,14 +123,14 @@ $('#refresh').append(ic('refresh')); $('#refresh').addEventListener('click', () 
 
 /* ---------- RIEPILOGO ---------- */
 function renderHome() {
-  const L = live(), pp = people(), exp = L.reduce((s, b) => s + total(b), 0), got = L.filter((b) => b.pagato).reduce((s, b) => s + total(b), 0);
+  const L = live(), pp = people(), exp = pp.reduce((s, p) => s + price(p), 0), got = pp.filter((p) => p.pagato).reduce((s, p) => s + price(p), 0);
   const cap = Number(LS('cap')) || 0, pct = exp ? Math.round((got / exp) * 100) : 0;
   const byPk = Object.fromEntries(Object.keys(PK).map((k) => [k, 0])); pp.forEach((p) => (byPk[p.pacchetto] = (byPk[p.pacchetto] || 0) + 1));
   const minors = pp.filter((p) => p.fascia === 'minorenne').length;
-  const unpaid = L.filter((b) => !b.pagato), nodoc = L.filter((b) => !b.autorizzazione);
+  const unpaid = pp.filter((p) => !p.pagato), nodoc = pp.filter((p) => !p.modulo);
   const todo = [
-    [unpaid.length, 'Da pagare', euro(unpaid.reduce((s, b) => s + total(b), 0)) + ' ancora da incassare', 'euro', 'ic-warn', 'dapagare'],
-    [nodoc.length, 'Modulo da ritirare', nodoc.reduce((s, b) => s + b.people.length, 0) + ' persone senza modulo firmato', 'doc', 'ic-bad', 'senzamodulo'],
+    [unpaid.length, 'Da pagare', unpaid.length + ' persone · ' + euro(unpaid.reduce((s, p) => s + price(p), 0)) + ' da incassare', 'euro', 'ic-warn', 'dapagare'],
+    [nodoc.length, 'Modulo da ritirare', nodoc.length + ' persone senza modulo firmato', 'doc', 'ic-bad', 'senzamodulo'],
   ].filter((x) => x[0]);
   const days = [...Array(14)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (13 - i)); return d; });
   const perDay = days.map((d) => bookings.filter((b) => new Date(b.createTime).toDateString() === d.toDateString()).reduce((s, b) => s + b.people.length, 0));
@@ -147,41 +155,35 @@ function renderHome() {
       h('div', { class: 'card' }, h('h2', {}, 'Persone al giorno', h('span', {}, 'ultimi 14 gg')),
         h('div', { class: 'spark' }, perDay.map((n, i) => h('i', { class: n ? 'on' : '', style: `height:${Math.max(4, (n / mx) * 100)}%`, title: `${dShort(days[i])}: ${n}` }))),
         h('div', { class: 'sparkl' }, h('span', {}, dShort(days[0])), h('span', {}, 'oggi')))),
-    h('div', { class: 'card' }, h('h2', {}, 'Ultime prenotazioni', h('button', { class: 'btn sm ghost', onclick: () => go('book', { filter: 'tutte', q: '' }) }, 'Vedi tutte')),
-      bookings.length ? h('div', { class: 'list', style: 'border:0;background:none' }, bookings.slice(0, 5).map(rowOf)) : h('div', { class: 'empty' }, 'Ancora nessuna prenotazione.'))].filter(Boolean));
+    h('div', { class: 'card' }, h('h2', {}, 'Ultimi iscritti', h('button', { class: 'btn sm ghost', onclick: () => go('book', { filter: 'tutte', q: '' }) }, 'Vedi tutte')),
+      bookings.length ? h('div', { class: 'list', style: 'border:0;background:none' }, people().sort(byRecent).slice(0, 5).map(rowOf)) : h('div', { class: 'empty' }, 'Ancora nessuna prenotazione.'))].filter(Boolean));
 }
 
 /* ---------- PRENOTAZIONI ---------- */
-function ageTags(b) {
-  const mi = b.people.filter((p) => p.fascia === 'minorenne').length, ma = b.people.length - mi;
-  const t = (cls, txt) => h('span', { class: 'age ' + cls }, txt);
-  if (b.people.length === 1) return h('span', { class: 'ages' }, mi ? t('min', '⚠ MINORENNE') : t('mag', 'MAGGIORENNE'));
-  return h('span', { class: 'ages' }, mi ? t('min', `⚠ ${mi} MINORENN${mi === 1 ? 'E' : 'I'}`) : null, ma ? t('mag', `${ma} MAGGIORENN${ma === 1 ? 'E' : 'I'}`) : null);
-}
-const FILTERS = [['tutte', 'Tutte', () => true], ['dapagare', 'Da pagare', (b) => b.status !== 'annullata' && !b.pagato], ['senzamodulo', 'Senza modulo', (b) => b.status !== 'annullata' && !b.autorizzazione], ['complete', 'Complete', isDone]];
-const matchQ = (b) => !ui.q || ui.q.toLowerCase().split(/\s+/).every((w) => (b.ref + ' ' + b.people.map((p) => `${p.nome} ${p.cognome} ${p.telefono}`).join(' ')).toLowerCase().includes(w));
-function rowOf(b) {
-  const p0 = b.people[0];
-  const chip = (on, label, key) => h('button', { class: 'pill' + (on ? ' on' : ''), type: 'button', 'aria-label': label, onclick: (e) => { e.stopPropagation(); save(b, { [key]: !b[key] }); } }, label);
-  return h('div', { class: 'row' + (isDone(b) ? ' ok' : '') + (b.status === 'annullata' ? ' off' : ''), role: 'button', tabindex: 0, onclick: () => openSheet(b.id), onkeydown: (e) => { if (e.key === 'Enter') openSheet(b.id); } },
-    h('span', { class: 'av' }, initials(p0)),
-    h('span', { class: 'rm' }, h('b', {}, fullName(p0) + (b.people.length > 1 ? `  +${b.people.length - 1}` : '')), ageTags(b), h('small', {}, `${b.ref} · ${dShort(b.createTime)}`)),
-    h('span', { class: 'rr' }, h('b', {}, euro(total(b))), h('span', { class: 'pills' }, chip(b.pagato, '€', 'pagato'), chip(b.autorizzazione, 'Modulo', 'autorizzazione'))));
+const FILTERS = [['tutte', 'Tutte', () => true], ['dapagare', 'Da pagare', (p) => !p.pagato], ['senzamodulo', 'Senza modulo', (p) => !p.modulo], ['complete', 'Complete', isDone]];
+const matchQ = (p) => !ui.q || ui.q.toLowerCase().split(/\s+/).every((w) => `${p.b.ref} ${p.nome} ${p.cognome} ${p.telefono}`.toLowerCase().includes(w));
+function ageTag(p) { return h('span', { class: 'ages' }, p.fascia === 'minorenne' ? h('span', { class: 'age min' }, '⚠ MINORENNE') : h('span', { class: 'age mag' }, 'MAGGIORENNE')); }
+function rowOf(p) {
+  const b = p.b, g = b.people.length;
+  const chip = (on, label, key) => h('button', { class: 'pill' + (on ? ' on' : ''), type: 'button', 'aria-label': label, onclick: (e) => { e.stopPropagation(); setPerson(b, p.idx, { [key]: !p[key] }); } }, label);
+  return h('div', { class: 'row' + (isDone(p) ? ' ok' : ''), role: 'button', tabindex: 0, onclick: () => openSheet(b.id, p.idx), onkeydown: (e) => { if (e.key === 'Enter') openSheet(b.id, p.idx); } },
+    h('span', { class: 'av' }, initials(p)),
+    h('span', { class: 'rm' }, h('b', {}, fullName(p)), ageTag(p), h('small', {}, g > 1 ? `${b.ref} · gruppo di ${g}` : `${b.ref} · ${dShort(b.createTime)}`)),
+    h('span', { class: 'rr' }, h('b', {}, euro(price(p))), h('span', { class: 'pills' }, chip(p.pagato, '€', 'pagato'), chip(p.modulo, 'Modulo', 'modulo'))));
 }
 function bookList() {
   const f = FILTERS.find((x) => x[0] === ui.filter) || FILTERS[0];
-  let list = bookings.filter((b) => f[2](b) && matchQ(b));
-  if (ui.sort === 'nome') list = [...list].sort((a, b) => byName(a.people[0], b.people[0]));
-  if (ui.sort === 'importo') list = [...list].sort((a, b) => total(b) - total(a));
+  let list = people().filter((p) => f[2](p) && matchQ(p));
+  list = ui.sort === 'nome' ? list.sort(byName) : ui.sort === 'importo' ? list.sort((a, c) => price(c) - price(a) || byName(a, c)) : list.sort(byRecent);
   return list;
 }
 /* aggiorna solo conteggi ed elenco, senza toccare la casella di ricerca (così la tastiera resta aperta) */
 function updateBook() {
   const list = bookList();
-  const cnt = (fn) => bookings.filter((b) => fn(b) && matchQ(b)).length;
+  const cnt = (fn) => people().filter((p) => fn(p) && matchQ(p)).length;
   document.querySelectorAll('#v-book .fc').forEach((el, i) => { el.querySelector('em').textContent = String(cnt(FILTERS[i][2])); el.setAttribute('aria-pressed', String(ui.filter === FILTERS[i][0])); });
-  $('#bk-count').textContent = `${list.length} ${list.length === 1 ? 'prenotazione' : 'prenotazioni'}`;
-  $('#bk-list').replaceChildren(...(list.length ? list.map(rowOf) : [h('div', { class: 'empty' }, bookings.length ? 'Nessuna prenotazione con questi filtri.' : 'Ancora nessuna prenotazione.')]));
+  $('#bk-count').textContent = `${list.length} ${list.length === 1 ? 'persona' : 'persone'}`;
+  $('#bk-list').replaceChildren(...(list.length ? list.map(rowOf) : [h('div', { class: 'empty' }, bookings.length ? 'Nessuna persona con questi filtri.' : 'Ancora nessuna prenotazione.')]));
 }
 function renderBook() {
   const q = h('input', { type: 'search', placeholder: 'Cerca nome, telefono o codice', value: ui.q || '', 'aria-label': 'Cerca', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', oninput: (e) => { ui.q = e.target.value; updateBook(); } });
@@ -195,7 +197,7 @@ function renderBook() {
 }
 
 /* ---------- DETTAGLIO ---------- */
-function openSheet(id) { ui.open = id; $('#scrim').hidden = false; $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; renderSheet(); }
+function openSheet(id, idx) { ui.open = id; ui.hl = idx; ui.scrollHl = idx != null; $('#scrim').hidden = false; $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; renderSheet(); }
 function closeSheet() { ui.open = null; $('#scrim').hidden = true; $('#sheet').hidden = true; document.body.style.overflow = ''; }
 $('#scrim').addEventListener('click', closeSheet);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
@@ -208,41 +210,48 @@ function swipeClose() {
 swipeClose();
 function renderSheet() {
   const b = bookings.find((x) => x.id === ui.open); if (!b) return closeSheet();
-  const tile = (label, onT, offT, key, icon) => {
-    const sub = h('span', { class: 'ts' }, b[key] ? onT : offT);
-    return h('button', { class: 'tile', type: 'button', 'aria-pressed': !!b[key], onclick: (e) => { const el = e.currentTarget, v = !b[key]; el.setAttribute('aria-pressed', String(v)); sub.textContent = v ? onT : offT; save(b, { [key]: v }, v ? label + ' ✓' : label + ' tolto', true); } },
+  const many = b.people.length > 1;
+  const paidSum = () => b.people.reduce((s, p) => s + (paidOf(p, b) ? price(p) : 0), 0);
+  const modSum = () => b.people.filter((p) => modOf(p, b)).length;
+  const sumTxt = h('small', {}, '');
+  const refreshTot = () => { const np = b.people.filter((p) => paidOf(p, b)).length; sumTxt.textContent = `pagato ${euro(paidSum())} · ${np}/${b.people.length} hanno pagato · ${modSum()}/${b.people.length} moduli`; };
+  const tile = (i, label, onT, offT, key, icon) => {
+    const p = b.people[i], cur = () => (key === 'pagato' ? paidOf(b.people[i], b) : modOf(b.people[i], b));
+    const sub = h('span', { class: 'ts' }, cur() ? onT : offT);
+    return h('button', { class: 'tile', type: 'button', 'aria-pressed': cur(), onclick: (e) => { const el = e.currentTarget, v = !cur(); el.setAttribute('aria-pressed', String(v)); sub.textContent = v ? onT : offT; setPerson(b, i, { [key]: v }, `${p.nome}: ${label.toLowerCase()} ${v ? '✓' : 'tolto'}`); refreshTot(); } },
       h('span', { class: 'tk' }, ic(icon), h('i', { class: 'ck' })), h('span', { class: 'tl' }, label), sub);
   };
   const note = h('textarea', { rows: 3, maxlength: 300, placeholder: 'Scrivi una nota (es. consegna lunedì, ha pagato metà…)' }); note.value = b.note || '';
   const saveNote = () => { if ((b.note || '') !== note.value.trim()) save(b, { note: note.value.trim() }, 'Nota salvata', true); };
   note.addEventListener('blur', saveNote);
   const setPk = (i, v) => { const arr = b.people.map((p, k) => (k === i ? { ...p, pacchetto: v } : p)); save(b, { people: arr, totale: arr.reduce((s, p) => s + price(p), 0) }, 'Pacchetto cambiato'); };
-  const many = b.people.length > 1;
   const linkName = b.link ? ((links.find((l) => l.id === b.link) || {}).label || 'senza nome') : '';
+  refreshTot();
   $('#sheet').replaceChildren(
     h('div', { class: 'sh-h' },
-      h('div', { class: 'sh-t' }, h('span', { class: 'ref' }, b.ref), h('h3', {}, fullName(b.people[0]) + (many ? ` +${b.people.length - 1}` : '')), h('small', {}, 'Prenotata il ' + dFull(b.createTime))),
+      h('div', { class: 'sh-t' }, h('span', { class: 'ref' }, b.ref), h('h3', {}, many ? `Gruppo di ${b.people.length}` : fullName(b.people[0])), h('small', {}, 'Prenotata il ' + dFull(b.createTime))),
       h('button', { class: 'ib big', type: 'button', 'aria-label': 'Chiudi', onclick: closeSheet }, ic('close'))),
     h('div', { class: 'sh-b' },
-      h('div', { class: 'tiles' }, tile('Pagato', 'Soldi ricevuti', 'Da incassare', 'pagato', 'euro'), tile('Modulo', 'Firmato e ritirato', 'Da ritirare', 'autorizzazione', 'doc')),
-      h('div', { class: 'sh-tot' }, h('span', {}, 'Totale', h('small', {}, ` · ${b.people.length} ${many ? 'persone' : 'persona'}`)), h('b', {}, euro(total(b)))),
-      h('div', { class: 'sec-l' }, many ? 'Partecipanti' : 'Partecipante'),
-      b.people.map((p, i) => { const age = ageOf(p); return h('div', { class: 'person' },
+      many ? h('div', { class: 'grpnote' }, 'Ogni persona ha il suo “Pagato” e il suo “Modulo”: segnali separatamente, man mano che consegnano.') : null,
+      b.people.map((p, i) => { const age = ageOf(p); return h('div', { class: 'person' + (ui.hl === i && many ? ' hl' : '') },
         h('div', { class: 'l1' }, h('div', {}, h('b', {}, fullName(p)), h('small', {}, `nato/a il ${dob(p)}${age != null ? ` · ${age} anni` : ''}`)), h('span', { class: 'badge' + (p.fascia === 'minorenne' ? ' min' : '') }, p.fascia === 'minorenne' ? 'Minorenne' : p.fascia ? 'Maggiorenne' : '—')),
+        h('div', { class: 'tiles' }, tile(i, 'Pagato', 'Soldi ricevuti', 'Da incassare', 'pagato', 'euro'), tile(i, 'Modulo', 'Firmato e ritirato', 'Da ritirare', 'modulo', 'doc')),
         h('select', { 'aria-label': 'Pacchetto', onchange: (e) => setPk(i, e.target.value) }, Object.values(PK).map((k) => h('option', { value: k.id, selected: p.pacchetto === k.id }, `Pacchetto ${k.id} · ${k.name} · ${euro(k.price)}`))),
         h('div', { class: 'l2' },
           h('a', { class: 'lk', href: 'tel:' + p.telefono }, ic('phone'), 'Chiama'),
           h('a', { class: 'lk wa', href: 'https://wa.me/' + waNum(p.telefono), target: '_blank', rel: 'noopener' }, ic('chat'), 'WhatsApp')),
         h('small', { class: 'tel' }, p.telefono)); }),
+      h('div', { class: 'sh-tot' }, h('span', {}, 'Totale prenotazione', h('small', {}, ` · ${b.people.length} ${many ? 'persone' : 'persona'}`), sumTxt), h('b', {}, euro(total(b)))),
       h('div', { class: 'sec-l' }, 'Nota'), note,
       h('button', { class: 'btn full', type: 'button', onclick: saveNote }, 'Salva nota'),
       (b.link || b.docs) ? h('div', { class: 'info' },
         b.link ? h('div', {}, h('span', {}, 'Link usato'), h('b', {}, linkName)) : null,
         b.docs ? h('div', {}, h('span', {}, 'Documenti letti'), h('b', {}, b.docs.replace(/^v[^:]*:/, '').replace(/maggiorenne/g, 'magg.').replace(/minorenne/g, 'min.').replace(/-L/g, ' lettera').replace(/-R/g, ' liberatoria').split(',').join(' · '))) : null) : null),
     h('div', { class: 'sh-f' }, h('button', { class: 'btn danger', type: 'button', onclick: async () => {
-      if (!confirm(`Eliminare per sempre la prenotazione ${b.ref} (${b.people.map((p) => p.nome).join(', ')})?`)) return;
+      if (!confirm(`Eliminare per sempre l'intera prenotazione ${b.ref} (${b.people.map((p) => p.nome).join(', ')})?`)) return;
       try { await api((t) => SD.db.remove(cfg, b.id, t)); bookings = bookings.filter((x) => x !== b); if (b.link) await syncLink(b.link); closeSheet(); renderAll(); flash('Eliminata', true, 1500); } catch (e) { if (e.message !== 'auth') flash(e.message); }
-    } }, 'Elimina'), h('button', { class: 'btn pri grow', type: 'button', onclick: () => { saveNote(); closeSheet(); } }, 'Fatto')));
+    } }, many ? 'Elimina gruppo' : 'Elimina'), h('button', { class: 'btn pri grow', type: 'button', onclick: () => { saveNote(); closeSheet(); } }, 'Fatto')));
+  if (ui.scrollHl) { ui.scrollHl = false; requestAnimationFrame(() => { const el = $('#sheet .person.hl'); if (el) el.scrollIntoView({ block: 'center' }); }); }
 }
 
 /* ---------- LINK DI PRENOTAZIONE ---------- */
@@ -315,17 +324,17 @@ function renderLists() {
   let body, title, rows4csv;
   if (ui.list === 'pullman') {
     title = `Elenco per il pullman · ${all.length} persone`;
-    body = tbl(all, [['Cognome e nome', nm], ['Telefono', phone], ['Pacc.', pk], ['Età', (p) => (p.fascia === 'minorenne' ? 'min.' : 'magg.')], ['Pagato', (p) => ok(p.b.pagato)], ['Modulo', (p) => ok(p.b.autorizzazione)], ['Presente', () => h('span', { class: 'box' })]], [(p) => `${p.telefono} · Pacc. ${p.pacchetto} · ${p.fascia === 'minorenne' ? 'minorenne' : 'maggiorenne'}`, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.b.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.b.autorizzazione ? ' on' : '') }, 'Modulo'))]);
-    rows4csv = [['Cognome', 'Nome', 'Telefono', 'Nascita', 'Pacchetto', 'Età', 'Pagato', 'Modulo', 'Codice'], ...all.map((p) => [p.cognome, p.nome, p.telefono, dob(p), p.pacchetto, p.fascia, yesno(p.b.pagato), yesno(p.b.autorizzazione), p.b.ref])];
+    body = tbl(all, [['Cognome e nome', nm], ['Telefono', phone], ['Pacc.', pk], ['Età', (p) => (p.fascia === 'minorenne' ? 'min.' : 'magg.')], ['Pagato', (p) => ok(p.pagato)], ['Modulo', (p) => ok(p.modulo)], ['Presente', () => h('span', { class: 'box' })]], [(p) => `${p.telefono} · Pacc. ${p.pacchetto} · ${p.fascia === 'minorenne' ? 'minorenne' : 'maggiorenne'}`, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.modulo ? ' on' : '') }, 'Modulo'))]);
+    rows4csv = [['Cognome', 'Nome', 'Telefono', 'Nascita', 'Pacchetto', 'Età', 'Pagato', 'Modulo', 'Codice'], ...all.map((p) => [p.cognome, p.nome, p.telefono, dob(p), p.pacchetto, p.fascia, yesno(p.pagato), yesno(p.modulo), p.b.ref])];
   } else if (ui.list === 'pacchetti') {
     title = 'Persone per pacchetto';
-    body = h('div', {}, Object.values(PK).map((k) => { const rs = all.filter((p) => p.pacchetto === k.id); return h('div', { class: 'group' }, h('div', { class: 'lhead' }, h('b', {}, `Pacchetto ${k.id} · ${k.name}`), h('span', {}, `${rs.length} persone · ${euro(rs.length * k.price)}`)), rs.length ? tbl(rs, [['Cognome e nome', nm], ['Telefono', phone], ['Pagato', (p) => ok(p.b.pagato)], ['Modulo', (p) => ok(p.b.autorizzazione)]], [(p) => p.telefono, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.b.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.b.autorizzazione ? ' on' : '') }, 'Modulo'))]) : h('div', { class: 'card mut' }, 'Nessuno.')); }));
-    rows4csv = [['Pacchetto', 'Cognome', 'Nome', 'Telefono', 'Pagato', 'Modulo'], ...all.sort((a, b) => a.pacchetto.localeCompare(b.pacchetto)).map((p) => [p.pacchetto, p.cognome, p.nome, p.telefono, yesno(p.b.pagato), yesno(p.b.autorizzazione)])];
+    body = h('div', {}, Object.values(PK).map((k) => { const rs = all.filter((p) => p.pacchetto === k.id); return h('div', { class: 'group' }, h('div', { class: 'lhead' }, h('b', {}, `Pacchetto ${k.id} · ${k.name}`), h('span', {}, `${rs.length} persone · ${euro(rs.length * k.price)}`)), rs.length ? tbl(rs, [['Cognome e nome', nm], ['Telefono', phone], ['Pagato', (p) => ok(p.pagato)], ['Modulo', (p) => ok(p.modulo)]], [(p) => p.telefono, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.modulo ? ' on' : '') }, 'Modulo'))]) : h('div', { class: 'card mut' }, 'Nessuno.')); }));
+    rows4csv = [['Pacchetto', 'Cognome', 'Nome', 'Telefono', 'Pagato', 'Modulo'], ...all.sort((a, b) => a.pacchetto.localeCompare(b.pacchetto)).map((p) => [p.pacchetto, p.cognome, p.nome, p.telefono, yesno(p.pagato), yesno(p.modulo)])];
   } else if (ui.list === 'minorenni') {
     const rs = all.filter((p) => p.fascia === 'minorenne');
     title = `Minorenni · ${rs.length}`;
-    body = rs.length ? tbl(rs, [['Cognome e nome', nm], ['Nascita', dob], ['Età', (p) => (ageOf(p) ?? '—') + ' anni'], ['Telefono', phone], ['Modulo genitori', (p) => ok(p.b.autorizzazione)]], [(p) => `${dob(p)} · ${ageOf(p) ?? '—'} anni · ${p.telefono}`, (p) => h('span', { class: 'pill' + (p.b.autorizzazione ? ' on' : '') }, 'Modulo')]) : h('div', { class: 'card mut' }, 'Nessun minorenne.');
-    rows4csv = [['Cognome', 'Nome', 'Nascita', 'Telefono', 'Modulo'], ...rs.map((p) => [p.cognome, p.nome, dob(p), p.telefono, yesno(p.b.autorizzazione)])];
+    body = rs.length ? tbl(rs, [['Cognome e nome', nm], ['Nascita', dob], ['Età', (p) => (ageOf(p) ?? '—') + ' anni'], ['Telefono', phone], ['Modulo genitori', (p) => ok(p.modulo)]], [(p) => `${dob(p)} · ${ageOf(p) ?? '—'} anni · ${p.telefono}`, (p) => h('span', { class: 'pill' + (p.modulo ? ' on' : '') }, 'Modulo')]) : h('div', { class: 'card mut' }, 'Nessun minorenne.');
+    rows4csv = [['Cognome', 'Nome', 'Nascita', 'Telefono', 'Modulo'], ...rs.map((p) => [p.cognome, p.nome, dob(p), p.telefono, yesno(p.modulo)])];
   } else {
     const rs = all.filter((p) => p.pacchetto === 'C');
     title = `Noleggio sci/snowboard (pacchetto C) · ${rs.length}`;
@@ -340,15 +349,15 @@ function renderLists() {
 /* ---------- STRUMENTI ---------- */
 const DEFAULT_MSG = 'Ciao {nome}! Sono della lista Mirai, ti scrivo per il Snow Day del {data}. La tua prenotazione ({codice}, {totale}) è ancora da completare: ci mancano {cosa}. Puoi consegnare tutto al rappresentante di istituto entro il {scadenza}. Grazie!';
 function renderTools() {
-  const ev = cfg.event, L = live();
+  const ev = cfg.event, P = people();
   const target = LS('wa-target') || 'dapagare';
   const tmpl = LS('wa-msg') || DEFAULT_MSG;
-  const targets = { dapagare: L.filter((b) => !b.pagato), senzamodulo: L.filter((b) => !b.autorizzazione), incompleti: L.filter((b) => !b.pagato || !b.autorizzazione) };
+  const targets = { dapagare: P.filter((p) => !p.pagato), senzamodulo: P.filter((p) => !p.modulo), incompleti: P.filter((p) => !p.pagato || !p.modulo) };
   const list = targets[target];
-  const msgFor = (b) => { const cosa = [!b.pagato && 'i soldi', !b.autorizzazione && 'il modulo di adesione firmato'].filter(Boolean).join(' e ') || 'nulla'; return (LS('wa-msg') || DEFAULT_MSG).replace(/\{nome\}/g, b.people[0].nome).replace(/\{codice\}/g, b.ref).replace(/\{totale\}/g, euro(total(b))).replace(/\{cosa\}/g, cosa).replace(/\{data\}/g, SD.dateIT(ev.date)).replace(/\{scadenza\}/g, SD.dateIT(ev.deadline)); };
+  const msgFor = (p) => { const cosa = [!p.pagato && 'i soldi', !p.modulo && 'il modulo di adesione firmato'].filter(Boolean).join(' e ') || 'nulla'; return (LS('wa-msg') || DEFAULT_MSG).replace(/\{nome\}/g, p.nome).replace(/\{codice\}/g, p.b.ref).replace(/\{totale\}/g, euro(price(p))).replace(/\{cosa\}/g, cosa).replace(/\{data\}/g, SD.dateIT(ev.date)).replace(/\{scadenza\}/g, SD.dateIT(ev.deadline)); };
   const tx = h('textarea', { rows: 5, 'aria-label': 'Testo del messaggio' }); tx.value = tmpl;
   const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
-  const phones = (arr) => arr.flatMap((b) => b.people.map((p) => `${fullName(p)}: ${p.telefono}`)).join('\n');
+  const phones = (arr) => arr.map((p) => `${fullName(p)}: ${p.telefono}`).join('\n');
   const capIn = h('input', { type: 'number', min: 0, inputmode: 'numeric', placeholder: 'es. 60', value: LS('cap') || '', 'aria-label': 'Posti totali' });
   $('#v-tools').replaceChildren(
     h('div', { class: 'card' }, h('h2', {}, 'Promemoria WhatsApp'),
@@ -356,15 +365,15 @@ function renderTools() {
         h('div', { class: 'chips', style: 'margin:0;padding:0' }, [['dapagare', 'Non hanno pagato'], ['senzamodulo', 'Senza modulo'], ['incompleti', 'Incompleti']].map(([id, t]) => h('button', { class: 'fc', 'aria-pressed': target === id, onclick: () => { LS('wa-target', id); renderTools(); } }, t, h('em', {}, String(targets[id].length))))),
         h('label', {}, 'Testo (puoi usare {nome} {codice} {totale} {cosa} {data} {scadenza})'), tx,
         h('div', { class: 'inline' }, h('button', { class: 'btn sm', type: 'button', onclick: () => { LS('wa-msg', tx.value); flash('Testo salvato', true, 1500); renderTools(); } }, 'Salva testo'), h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { LS('wa-msg', DEFAULT_MSG); renderTools(); } }, 'Ripristina')),
-        h('div', { class: 'wa-list' }, list.length ? list.map((b) => h('div', { class: 'wa-item' }, h('span', {}, h('b', {}, fullName(b.people[0])), ' ', h('small', {}, b.ref + ' · ' + euro(total(b)))), h('a', { class: 'lk wa', href: `https://wa.me/${waNum(b.people[0].telefono)}?text=${encodeURIComponent(msgFor(b))}`, target: '_blank', rel: 'noopener' }, ic('chat'), 'Invia'))) : [h('div', { class: 'mut', style: 'padding:8px 0' }, 'Nessuno da avvisare ✓')]))),
+        h('div', { class: 'wa-list' }, list.length ? list.map((p) => h('div', { class: 'wa-item' }, h('span', {}, h('b', {}, fullName(p)), ' ', h('small', {}, p.b.ref + ' · ' + euro(price(p)))), h('a', { class: 'lk wa', href: `https://wa.me/${waNum(p.telefono)}?text=${encodeURIComponent(msgFor(p))}`, target: '_blank', rel: 'noopener' }, ic('chat'), 'Invia'))) : [h('div', { class: 'mut', style: 'padding:8px 0' }, 'Nessuno da avvisare ✓')]))),
     h('div', { class: 'card' }, h('h2', {}, 'Contatti'),
       h('div', { class: 'tl' },
-        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Telefoni di tutti'), h('small', {}, `${people().length} persone`)), h('button', { class: 'btn sm', onclick: () => copy(phones(L), 'Telefoni copiati') }, 'Copia')),
-        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Telefoni di chi non ha pagato'), h('small', {}, `${targets.dapagare.length} prenotazioni`)), h('button', { class: 'btn sm', onclick: () => copy(phones(targets.dapagare), 'Telefoni copiati') }, 'Copia')),
-        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Telefoni senza modulo'), h('small', {}, `${targets.senzamodulo.length} prenotazioni`)), h('button', { class: 'btn sm', onclick: () => copy(phones(targets.senzamodulo), 'Telefoni copiati') }, 'Copia')))),
+        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Telefoni di tutti'), h('small', {}, `${people().length} persone`)), h('button', { class: 'btn sm', onclick: () => copy(phones(P), 'Telefoni copiati') }, 'Copia')),
+        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Telefoni di chi non ha pagato'), h('small', {}, `${targets.dapagare.length} persone`)), h('button', { class: 'btn sm', onclick: () => copy(phones(targets.dapagare), 'Telefoni copiati') }, 'Copia')),
+        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Telefoni senza modulo'), h('small', {}, `${targets.senzamodulo.length} persone`)), h('button', { class: 'btn sm', onclick: () => copy(phones(targets.senzamodulo), 'Telefoni copiati') }, 'Copia')))),
     h('div', { class: 'card' }, h('h2', {}, 'Esporta'),
       h('div', { class: 'tl' },
-        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Tutte le persone (Excel)'), h('small', {}, 'Una riga per persona, con pagato e modulo')), h('button', { class: 'btn sm', onclick: () => csv([['Codice', 'Prenotata il', 'Cognome', 'Nome', 'Telefono', 'Nascita', 'Età', 'Pacchetto', 'Prezzo €', 'Pagato', 'Modulo', 'Stato', 'Nota'], ...bookings.flatMap((b) => b.people.map((p) => [b.ref, dFull(b.createTime), p.cognome, p.nome, p.telefono, dob(p), p.fascia, p.pacchetto, price(p), yesno(b.pagato), yesno(b.autorizzazione), b.status, b.note || '']))], 'snowday-prenotazioni.csv') }, ic('down'), 'Scarica')),
+        h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Tutte le persone (Excel)'), h('small', {}, 'Una riga per persona, con pagato e modulo')), h('button', { class: 'btn sm', onclick: () => csv([['Codice', 'Prenotata il', 'Cognome', 'Nome', 'Telefono', 'Nascita', 'Età', 'Pacchetto', 'Prezzo €', 'Pagato', 'Modulo', 'Gruppo', 'Nota'], ...bookings.flatMap((b) => b.people.map((p) => [b.ref, dFull(b.createTime), p.cognome, p.nome, p.telefono, dob(p), p.fascia, p.pacchetto, price(p), yesno(paidOf(p, b)), yesno(modOf(p, b)), b.people.length > 1 ? 'gruppo di ' + b.people.length : 'singolo', b.note || '']))], 'snowday-prenotazioni.csv') }, ic('down'), 'Scarica')),
         h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, 'Elenchi stampabili'), h('small', {}, 'Pullman, pacchetti, minorenni, noleggio')), h('button', { class: 'btn sm', onclick: () => go('lists') }, 'Apri')))),
     h('div', { class: 'card' }, h('h2', {}, 'Impostazioni'),
       h('div', { class: 'frm' }, h('label', {}, 'Posti totali disponibili (solo per te, salvato su questo dispositivo)'), h('div', { class: 'inline' }, capIn, h('button', { class: 'btn sm pri', type: 'button', onclick: () => { LS('cap', String(Math.max(0, Number(capIn.value) || 0))); flash('Salvato', true, 1500); renderTools(); } }, 'Salva')))),
