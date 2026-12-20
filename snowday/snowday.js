@@ -23,6 +23,9 @@
   let school = null;
   if (link && schoolId !== 'mirai') { try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; } }
   const isMirai = schoolId === 'mirai' || !school;
+  /* sul sito di Astra Events (defaultBrand = astra) chi apre la pagina senza link vede solo Astra, senza Mirai né scuola */
+  const neutral = ev.defaultBrand === 'astra' && !link;
+  const showMirai = isMirai && !neutral;
   const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
     : { name: school.name, phone: school.phone || ev.contactPhone, phoneIntl: school.phoneIntl || ev.contactPhoneIntl, instagram: school.instagram || ev.contactInstagram, handle: school.handle || ev.contactInstagramHandle };
   const remaining = link && why === 'ok' ? link.max - link.used : 0;
@@ -39,9 +42,10 @@
   /* contatti dell'avviso "posti in esaurimento" e marchio della scuola */
   const gt = $('#gate-tel'); gt.textContent = SC.phone; gt.href = 'tel:+' + SC.phoneIntl;
   const gi = $('#gate-ig'); gi.textContent = SC.handle; gi.href = SC.instagram; $('#gate-ig2').href = SC.instagram; $('#gate-wa').href = 'https://wa.me/' + SC.phoneIntl;
-  if (!isMirai) { const lm = $('#lg-mirai'); if (lm) lm.hidden = true; $('#foot-mirai').hidden = true; $('#foot-logo').src = 'img/astra.png'; $('#foot-logo').style.cssText = 'width:auto;height:34px'; }
+  if (!showMirai) { const lm = $('#lg-mirai'); if (lm) lm.hidden = true; $('#foot-mirai').hidden = true; $('#foot-logo').src = 'img/astra.png'; $('#foot-logo').style.cssText = 'width:auto;height:34px'; }
+  if (neutral || !SC.name) { $('#school-name').hidden = true; $('#foot-collab').hidden = true; }
   $('#foot-school').textContent = SC.name;
-  { const sn = $('#school-name'); sn.textContent = SC.name.toUpperCase();
+  if (SC.name) { const sn = $('#school-name'); sn.textContent = SC.name.toUpperCase();
     const fit = () => { const w = sn.parentElement.getBoundingClientRect().width; sn.style.fontSize = w * 0.06 + 'px'; let fs = w * 0.06; while (sn.scrollWidth > w * 0.56 && fs > 8) { fs -= 0.5; sn.style.fontSize = fs + 'px'; } };
     fit(); addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); }
 
