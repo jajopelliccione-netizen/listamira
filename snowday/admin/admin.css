@@ -370,3 +370,14 @@ details.fold summary{font-size:15px;color:inherit}
 details.card.fold{padding:6px 16px 16px}
 details.card.fold .frm{margin-top:8px}
 .frm textarea{min-height:130px}
+
+/* testo dei tasti sempre al centro (iPhone e web app) */
+.btn,.fc,.pill,.lk.wa{display:inline-flex;align-items:center;justify-content:center;line-height:1.15;text-align:center}
+.pill{padding:0 12px;min-height:38px;min-width:48px;font-size:13px;line-height:1}
+.btn.sm{min-height:40px;padding:0 14px}
+.pills{gap:6px}
+.top .tr{display:flex;align-items:center;gap:8px}
+@media(max-width:700px){.has-sel #vtitle{display:none}.has-sel .tr{flex:1}.has-sel #school-sel{flex:1;max-width:none}}
+details.fold[open]>summary{margin-bottom:8px}
+.sch-card .btn{min-height:44px}
+@media(max-width:520px){.top{gap:10px}}
