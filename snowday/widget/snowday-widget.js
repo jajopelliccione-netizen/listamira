@@ -1,6 +1,8 @@
 // SnowDay · widget live per Scriptable (iPhone)
 // Mostra persone prenotate, incassato e scuole. Si aggiorna da solo.
 const SITE = '__SITE__';
+// Facoltativo: nome di un Comando Rapido che apre la web app (vedi istruzioni). Vuoto = apre il pannello nel browser.
+const COMANDO = '';
 const KEY_EMAIL = 'snowday_email', KEY_PW = 'snowday_pw';
 
 async function credenziali(forza) {
@@ -78,13 +80,14 @@ async function carica() {
       bookings.push(...(r.data || []).filter((x) => x.document).map((x) => doc(x.document)));
     }
   }
-  return { cfg, bookings: bookings.filter((b) => Array.isArray(b.people)), schools };
+  return { cfg, bookings: bookings.filter((b) => Array.isArray(b.people)), schools, master: ok };
 }
 
-function calcola({ cfg, bookings, schools }) {
+function calcola({ cfg, bookings, schools, master }) {
   const price = {}; cfg.event.packages.forEach((p) => (price[p.id] = p.price));
   const t = { persone: 0, pren: bookings.length, min: 0, pagati: 0, senzaMod: 0, tot: 0, inc: 0, oggi: 0, pk: {}, ultime: [] };
   const per = {};
+  if (master) Object.keys(schools).forEach((id) => (per[id] = { nome: schools[id], n: 0 }));
   const oggi = new Date().toDateString();
   for (const b of bookings) {
     const sid = b.school || 'mirai';
@@ -105,116 +108,105 @@ function calcola({ cfg, bookings, schools }) {
 }
 
 const eur = (n) => Math.round(n).toLocaleString('it-IT') + ' €';
-const ORO = '#ffc83d', VERDE = '#3ddc97', ROSA = '#ff6b8b', DIM = '#8d86c9', MUT = '#bdb6f2', BIANCO = '#ffffff';
-const num = (size) => Font.boldRoundedSystemFont(size);
-function testo(w, s, size, colore, bold, align, rounded) {
+const ORO = '#ffc83d', VERDE = '#3ddc97', ROSA = '#ff6b8b', DIM = '#7f78bd', MUT = '#aaa3e6', BIANCO = '#ffffff';
+const COL_PK = { A: '#7aa2ff', B: '#b794f6', C: '#ffc83d' };
+const rounded = (n) => Font.boldRoundedSystemFont(n);
+function testo(w, s, size, colore, stile, align) {
   const x = w.addText(String(s));
-  x.font = rounded ? num(size) : bold ? Font.semiboldSystemFont(size) : Font.systemFont(size);
+  x.font = stile === 'num' ? rounded(size) : stile === 'b' ? Font.semiboldSystemFont(size) : stile === 'l' ? Font.lightSystemFont(size) : Font.systemFont(size);
   x.textColor = new Color(colore || BIANCO); x.lineLimit = 1; x.minimumScaleFactor = 0.6;
   if (align === 'r') x.rightAlignText(); else if (align === 'c') x.centerAlignText();
   return x;
 }
-// anello di avanzamento con la percentuale al centro
-function anello(w, frac, colore, d) {
-  const S = d * 3, lw = S * 0.13, c = S / 2, r = c - lw / 2 - 2;
-  const dc = new DrawContext(); dc.size = new Size(S, S); dc.opaque = false; dc.respectScreenScale = false;
-  dc.setLineWidth(lw);
-  dc.setStrokeColor(new Color('#ffffff', 0.12)); dc.strokeEllipse(new Rect(c - r, c - r, r * 2, r * 2));
-  const f = Math.max(0, Math.min(1, frac || 0));
-  if (f > 0) {
-    const pts = [], n = Math.max(2, Math.round(120 * f));
-    for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + 2 * Math.PI * f * (i / n); pts.push(new Point(c + r * Math.cos(a), c + r * Math.sin(a))); }
-    const path = new Path(); path.addLines(pts); dc.addPath(path); dc.setStrokeColor(new Color(colore)); dc.strokePath();
-  }
-  dc.setFont(Font.boldRoundedSystemFont(S * 0.22)); dc.setTextColor(new Color(BIANCO)); dc.setTextAlignedCenter();
-  dc.drawTextInRect(Math.round(f * 100) + '%', new Rect(0, c - S * 0.14, S, S * 0.3));
-  const im = w.addImage(dc.getImage()); im.imageSize = new Size(d, d); return im;
-}
-// barra sottile
-function barra(w, frac, colore, largh, alt) {
+function disegnaBarra(segm, largh, alt) { // segm: [{f, c}] frazioni colorate su fondo tenue
   const dc = new DrawContext(); dc.size = new Size(largh * 3, alt * 3); dc.opaque = false; dc.respectScreenScale = false;
-  const R = alt * 1.5;
-  dc.setFillColor(new Color('#ffffff', 0.1)); const bg = new Path(); bg.addRoundedRect(new Rect(0, 0, largh * 3, alt * 3), R, R); dc.addPath(bg); dc.fillPath();
-  const f = Math.max(0, Math.min(1, frac || 0));
-  if (f > 0) { dc.setFillColor(new Color(colore)); const fg = new Path(); fg.addRoundedRect(new Rect(0, 0, Math.max(alt * 3, largh * 3 * f), alt * 3), R, R); dc.addPath(fg); dc.fillPath(); }
-  const im = w.addImage(dc.getImage()); im.imageSize = new Size(largh, alt); return im;
+  const R = alt * 1.5, Wd = largh * 3, H = alt * 3;
+  dc.setFillColor(new Color('#ffffff', 0.1)); const bg = new Path(); bg.addRoundedRect(new Rect(0, 0, Wd, H), R, R); dc.addPath(bg); dc.fillPath();
+  let x = 0; const tot = segm.reduce((a, b) => a + b.f, 0) || 1;
+  segm.forEach((sg, i) => { const wd = Wd * Math.max(0, sg.f); if (wd <= 0) return; dc.setFillColor(new Color(sg.c)); const pth = new Path(); pth.addRoundedRect(new Rect(x, 0, Math.max(H, wd), H), R, R); dc.addPath(pth); dc.fillPath(); x += wd; });
+  return dc.getImage();
 }
-// riquadro "vetro" con numero grande
-function vetro(w, valore, etichetta, colore, largh) {
-  const c = w.addStack(); c.layoutVertically(); c.setPadding(9, 11, 9, 11); c.cornerRadius = 16;
-  c.backgroundColor = new Color('#ffffff', 0.08); c.borderColor = new Color('#ffffff', 0.1); c.borderWidth = 1; c.size = new Size(largh, 0);
-  testo(c, valore, 24, colore, true, null, true); testo(c, etichetta, 10, MUT);
-  return c;
-}
+function barra(w, segm, largh, alt) { const im = w.addImage(disegnaBarra(segm, largh, alt)); im.imageSize = new Size(largh, alt); return im; }
+function linea(w, largh) { const d = w.addStack(); d.size = new Size(largh, 1); d.backgroundColor = new Color('#ffffff', 0.09); }
+function etichetta(w, s) { testo(w, s.toUpperCase(), 10, DIM, 'b'); }
+function statistica(w, valore, nome, colore) { const c = w.addStack(); c.layoutVertically(); testo(c, valore, 30, colore, 'num'); testo(c, nome, 11, MUT); return c; }
 function riga(w, nome, n, max, largh) {
   const r = w.addStack(); r.layoutHorizontally(); r.centerAlignContent();
-  testo(r, nome, 12, BIANCO); r.addSpacer(); testo(r, n, 12, ORO, true, null, true);
-  w.addSpacer(3); barra(w, max ? n / max : 0, ORO, largh, 5); w.addSpacer(7);
+  testo(r, nome, 13, BIANCO); r.addSpacer(); testo(r, n, 13, n ? ORO : DIM, 'num');
+  w.addSpacer(3); barra(w, [{ f: max ? n / max : 0, c: ORO }], largh, 4); w.addSpacer(8);
 }
+function fa(iso) { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? m + ' min fa' : m < 1440 ? Math.round(m / 60) + ' h fa' : Math.round(m / 1440) + ' g fa'; }
 
 function disegna(t, errore) {
   const w = new ListWidget();
-  const g = new LinearGradient(); g.colors = [new Color('#0b0826'), new Color('#1a1360'), new Color('#2b1d7a')]; g.locations = [0, 0.6, 1]; g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
-  w.backgroundGradient = g; w.setPadding(16, 16, 14, 16);
-  w.url = SITE + '/admin/';
+  const g = new LinearGradient(); g.colors = [new Color('#07061a'), new Color('#100c36'), new Color('#1b1457')]; g.locations = [0, 0.55, 1]; g.startPoint = new Point(0.2, 0); g.endPoint = new Point(0.8, 1);
+  w.backgroundGradient = g; w.setPadding(18, 18, 16, 18);
+  w.url = COMANDO ? 'shortcuts://run-shortcut?name=' + encodeURIComponent(COMANDO) : SITE + '/admin/';
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   const fam = config.widgetFamily || 'large';
-  if (errore) { testo(w, '❄ SnowDay', 14, ORO, true); w.addSpacer(6); const e = w.addText(errore); e.font = Font.systemFont(12); e.textColor = new Color('#ffb4c0'); return w; }
-  const pct = t.tot ? t.inc / t.tot : 0;
+  if (errore) { testo(w, '❄ SnowDay', 14, ORO, 'b'); w.addSpacer(6); const e = w.addText(errore); e.font = Font.systemFont(12); e.textColor = new Color('#ffb4c0'); return w; }
+  const pct = t.tot ? t.inc / t.tot : 0, da = t.persone - t.pagati;
   const df = new DateFormatter(); df.dateFormat = 'HH:mm';
-  const W = fam === 'small' ? 118 : 290;
-  const da = t.persone - t.pagati;
+  const W = fam === 'small' ? 112 : Math.round(Device.screenSize().width * 0.87 - 36);
 
   const top = w.addStack(); top.layoutHorizontally(); top.centerAlignContent();
-  testo(top, '❄ SnowDay', 13, ORO, true); top.addSpacer(); testo(top, df.string(new Date()), 10, DIM);
-  w.addSpacer(fam === 'small' ? 4 : 8);
+  testo(top, '❄  SnowDay', 13, ORO, 'b'); top.addSpacer(); testo(top, df.string(new Date()), 11, DIM);
+  w.addSpacer(fam === 'small' ? 4 : 10);
 
   if (fam === 'small') {
-    const r = w.addStack(); r.layoutHorizontally(); r.centerAlignContent();
-    const L = r.addStack(); L.layoutVertically();
-    testo(L, t.persone, 40, BIANCO, true, null, true); testo(L, t.persone === 1 ? 'persona' : 'persone', 11, MUT);
-    r.addSpacer(); anello(r, pct, VERDE, 46);
-    w.addSpacer(8);
-    testo(w, `${t.pren} prenotazioni`, 11, MUT);
-    testo(w, `${eur(t.inc)} incassati`, 11, VERDE, true);
+    testo(w, t.persone, 46, BIANCO, 'num'); testo(w, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
+    w.addSpacer(); barra(w, [{ f: pct, c: VERDE }], W, 5); w.addSpacer(4);
+    testo(w, `${eur(t.inc)} incassati`, 11, VERDE, 'b');
     return w;
   }
 
   if (fam === 'medium') {
-    const sx = w.addStack(); sx.layoutHorizontally(); sx.centerAlignContent();
-    const L = sx.addStack(); L.layoutVertically(); L.size = new Size(110, 0);
-    testo(L, t.persone, 54, BIANCO, true, null, true); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
-    sx.addSpacer(8); anello(sx, pct, VERDE, 62); sx.addSpacer(12);
-    const R = sx.addStack(); R.layoutVertically(); R.size = new Size(110, 0);
-    const max = t.scuole.length ? t.scuole[0].n : 1;
-    t.scuole.slice(0, 3).forEach((s) => riga(R, s.nome, s.n, max, 105));
+    const sx = w.addStack(); sx.layoutHorizontally();
+    const L = sx.addStack(); L.layoutVertically(); L.size = new Size(Math.round(W * 0.42), 0);
+    testo(L, t.persone, 56, BIANCO, 'num'); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
+    L.addSpacer(6); testo(L, `${eur(t.inc)} su ${eur(t.tot)}`, 11, VERDE, 'b');
+    sx.addSpacer(14);
+    const R = sx.addStack(); R.layoutVertically();
+    etichetta(R, 'Scuole'); R.addSpacer(4);
+    const max = Math.max(1, ...t.scuole.map((s) => s.n));
+    t.scuole.slice(0, 3).forEach((s) => riga(R, s.nome, s.n, max, Math.round(W * 0.5)));
     return w;
   }
 
-  // GRANDE
-  const hx = w.addStack(); hx.layoutHorizontally(); hx.centerAlignContent();
-  const L = hx.addStack(); L.layoutVertically();
-  testo(L, t.persone, 62, BIANCO, true, null, true); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 12, MUT);
-  hx.addSpacer(); anello(hx, pct, VERDE, 84);
-  w.addSpacer(4);
-  testo(w, `${eur(t.inc)} incassati su ${eur(t.tot)}`, 11, VERDE, true);
-  w.addSpacer(10);
-
-  const r1 = w.addStack(); r1.layoutHorizontally(); r1.spacing = 8;
-  const lw3 = (W - 16) / 3;
-  vetro(r1, t.pren, 'prenotazioni', BIANCO, lw3); vetro(r1, t.min, 'minorenni', ORO, lw3); vetro(r1, t.oggi ? '+' + t.oggi : '0', 'oggi', t.oggi ? VERDE : DIM, lw3);
-  w.addSpacer(8);
-  const r2 = w.addStack(); r2.layoutHorizontally(); r2.spacing = 8;
-  vetro(r2, da, 'da pagare', da ? ROSA : VERDE, (W - 8) / 2); vetro(r2, t.senzaMod, 'senza modulo', t.senzaMod ? ROSA : VERDE, (W - 8) / 2);
+  // GRANDE (minimal, a tutta altezza)
+  testo(w, t.persone, 76, BIANCO, 'num');
+  testo(w, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 13, MUT);
   w.addSpacer(12);
+  const inc = w.addStack(); inc.layoutHorizontally(); inc.centerAlignContent();
+  testo(inc, 'Incassato', 12, MUT); inc.addSpacer(); testo(inc, `${eur(t.inc)} / ${eur(t.tot)}`, 12, VERDE, 'b');
+  w.addSpacer(5); barra(w, [{ f: pct, c: VERDE }], W, 6);
+  w.addSpacer(16); linea(w, W); w.addSpacer(14);
 
-  const max = t.scuole.length ? t.scuole[0].n : 1;
-  t.scuole.slice(0, 3).forEach((s) => riga(w, s.nome, s.n, max, W));
+  const g1 = w.addStack(); g1.layoutHorizontally();
+  const c1 = g1.addStack(); c1.size = new Size(Math.round(W / 2), 0); statistica(c1, t.pren, 'prenotazioni', BIANCO);
+  statistica(g1, t.min, 'minorenni', ORO);
+  w.addSpacer(12);
+  const g2 = w.addStack(); g2.layoutHorizontally();
+  const c2 = g2.addStack(); c2.size = new Size(Math.round(W / 2), 0); statistica(c2, da, 'da pagare', da ? ROSA : VERDE);
+  statistica(g2, t.senzaMod, 'senza modulo', t.senzaMod ? ROSA : VERDE);
+  w.addSpacer(14); linea(w, W); w.addSpacer(12);
+
+  etichetta(w, 'Scuole'); w.addSpacer(6);
+  const max = Math.max(1, ...t.scuole.map((s) => s.n));
+  t.scuole.slice(0, 5).forEach((s) => riga(w, s.nome, s.n, max, W));
   w.addSpacer();
-  const pk = Object.keys(t.pk).sort();
-  if (pk.length) {
-    const ps = w.addStack(); ps.layoutHorizontally(); ps.spacing = 8;
-    pk.forEach((k) => { const c = ps.addStack(); c.setPadding(3, 9, 3, 9); c.cornerRadius = 10; c.backgroundColor = new Color('#ffffff', 0.1); c.layoutHorizontally(); c.spacing = 5; testo(c, k, 11, ORO, true); testo(c, t.pk[k], 11, BIANCO, true); });
+
+  const pk = Object.keys(t.pk).sort(), tp = pk.reduce((a, k) => a + t.pk[k], 0);
+  if (tp) {
+    etichetta(w, 'Pacchetti'); w.addSpacer(5);
+    barra(w, pk.map((k) => ({ f: t.pk[k] / tp, c: COL_PK[k] || MUT })), W, 7); w.addSpacer(5);
+    const lg = w.addStack(); lg.layoutHorizontally(); lg.spacing = 14;
+    pk.forEach((k) => { const c = lg.addStack(); c.layoutHorizontally(); c.spacing = 4; testo(c, k, 11, COL_PK[k] || MUT, 'num'); testo(c, t.pk[k], 11, BIANCO, 'b'); });
+    w.addSpacer(12);
+  }
+  if (t.ultime.length) {
+    etichetta(w, 'Ultime'); w.addSpacer(4);
+    t.ultime.slice(0, 3).forEach((u) => { const r = w.addStack(); r.layoutHorizontally(); testo(r, u.nome, 12, BIANCO); r.addSpacer(); testo(r, u.quando ? fa(u.quando) : u.scuola, 11, DIM); w.addSpacer(2); });
   }
   return w;
 }
