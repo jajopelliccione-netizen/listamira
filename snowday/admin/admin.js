@@ -70,10 +70,29 @@ async function api(fn) {
 }
 function flash(text, ok = false, ms = 4000) { const m = $('#msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.hidden = false; clearTimeout(m._t); if (ms) m._t = setTimeout(() => (m.hidden = true), ms); }
 function showLogin() { persist(null); $('#app').hidden = true; $('#login').hidden = false; closeSheet(); $('#em').focus(); }
+/* limite ai tentativi di accesso: dopo 5 errori si blocca (5, 15, 30, poi 60 minuti) */
+const LKEY = 'sd-lock-' + KEY, LSTEPS = [5, 15, 30, 60];
+const lockGet = () => { try { return JSON.parse(localStorage.getItem(LKEY)) || { n: 0, until: 0, lv: 0 }; } catch { return { n: 0, until: 0, lv: 0 }; } };
+const lockSet = (v) => { try { localStorage.setItem(LKEY, JSON.stringify(v)); } catch { /* */ } };
+let lockTimer = null;
+function lockTick() {
+  clearInterval(lockTimer); const st = lockGet(), btn = $('#login-form button[type=submit], #login-form button:not([type])'), err = $('#login-err');
+  const upd = () => { const left = Math.ceil((st.until - Date.now()) / 1000);
+    if (left <= 0) { clearInterval(lockTimer); if (btn) btn.disabled = false; if (st.until) { err.hidden = true; lockSet({ ...st, until: 0 }); } return false; }
+    if (btn) btn.disabled = true; err.textContent = 'Troppi tentativi sbagliati. Riprova tra ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' minuti.'; err.hidden = false; return true; };
+  if (upd()) lockTimer = setInterval(upd, 1000);
+}
+lockTick();
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const err = $('#login-err'); err.hidden = true;
-  try { const d = await SD.signIn(cfg, $('#em').value.trim(), $('#pw').value); $('#pw').value = ''; persist({ token: d.idToken, refresh: d.refreshToken, remember: $('#remember').checked, exp: Date.now() + (Number(d.expiresIn) - 60) * 1000 }); start(); }
-  catch { err.textContent = 'Email o password errata.'; err.hidden = false; }
+  const st = lockGet(); if (st.until > Date.now()) return lockTick();
+  try { const d = await SD.signIn(cfg, $('#em').value.trim(), $('#pw').value); $('#pw').value = ''; lockSet({ n: 0, until: 0, lv: 0 }); persist({ token: d.idToken, refresh: d.refreshToken, remember: $('#remember').checked, exp: Date.now() + (Number(d.expiresIn) - 60) * 1000 }); start(); }
+  catch (ex) {
+    $('#pw').value = ''; const tooMany = /TOO_MANY_ATTEMPTS/i.test(String(ex && ex.message));
+    const n = st.n + 1;
+    if (tooMany || n >= 5) { const lv = Math.min(st.lv, LSTEPS.length - 1); lockSet({ n: 0, lv: st.lv + 1, until: Date.now() + (tooMany ? 30 : LSTEPS[lv]) * 60000 }); lockTick(); }
+    else { lockSet({ ...st, n }); await new Promise((r) => setTimeout(r, 1000)); err.textContent = 'Email o password errata. Ti restano ' + (5 - n) + (5 - n === 1 ? ' tentativo.' : ' tentativi.'); err.hidden = false; }
+  }
 });
 
 /* ---------- dati e calcoli ---------- */
