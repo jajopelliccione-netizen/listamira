@@ -91,7 +91,7 @@ function calcola({ cfg, bookings, schools, master }) {
   const oggi = new Date().toDateString();
   for (const b of bookings) {
     const sid = b.school || 'mirai';
-    const s = (per[sid] = per[sid] || { nome: schools[sid] || sid, n: 0 });
+    const s = (per[sid] = per[sid] || { nome: schools[sid] || (sid === 'esterni' ? 'Esterni' : sid), n: 0 });
     if (b.createTime && new Date(b.createTime).toDateString() === oggi) t.oggi += b.people.length;
     for (const p of b.people) {
       const pr = price[p.pacchetto] || 0, pagato = typeof p.pagato === 'boolean' ? p.pagato : !!b.pagato, mod = typeof p.modulo === 'boolean' ? p.modulo : !!b.autorizzazione;
