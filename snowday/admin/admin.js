@@ -46,7 +46,7 @@ const KEY = MODE === 'school' ? 'sd-school' : 'mira-admin';
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('sd-' + k); localStorage.setItem('sd-' + k, v); } catch { /* */ } return null; };
 let cfg, PK = {}, bookings = [], links = [], linksErr = '';
 let ALLX = [], SCHN = {}, ALLB = [], ALLL = [], schools = [], access = {}, noAccess = false, schoolsErr = '';
-const ui = { view: 'home', filter: 'tutte', q: '', sort: 'recenti', list: 'pullman', open: null, school: 'all' };
+const ui = { view: 'home', filter: 'tutte', q: '', sort: 'recenti', list: 'anagrafica', open: null, school: 'all' };
 const schoolOf = (x) => x.school || 'mirai';
 const schoolName = (id) => (schools.find((x) => x.id === id) || {}).name || id;
 /* mostra solo i dati della scuola scelta (o di tutte, per l'admin Mirai) */
@@ -487,17 +487,107 @@ function renderSchools() {
 }
 
 /* ---------- LISTE ---------- */
-const LISTS = [['pullman', 'Pullman'], ['pacchetti', 'Pacchetti'], ['minorenni', 'Minorenni'], ['noleggio', 'Noleggio']];
-const csv = async (rows, name) => {
-  const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const txt = '\ufeff' + rows.map((r) => r.map(esc).join(';')).join('\r\n');
-  try { // iPhone/web app: il download diretto non funziona, si usa "Condividi" (Salva su File, Excel, Mail...)
-    const f = new File([txt], name, { type: 'text/csv' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; }
+const LISTS = [['anagrafica', 'Anagrafica'], ['pullman', 'Pullman'], ['pacchetti', 'Pacchetti'], ['minorenni', 'Minorenni'], ['noleggio', 'Noleggio']];
+/* ---------- file Excel (.xlsx) ordinati e colorati, senza librerie ---------- */
+const X_CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u) => { let c = 0xffffffff; for (let i = 0; i < u.length; i++) c = X_CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) { // archivio .zip senza compressione
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = (n) => [n & 255, (n >> 8) & 255], u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  for (const [name, text] of files) {
+    const nm = enc.encode(name), d = enc.encode(text), c = crc32(d);
+    const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(nm.length), ...u16(0)]);
+    parts.push(lh, nm, d);
+    cen.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+    off += lh.length + nm.length + d.length;
+  }
+  const csz = cen.reduce((a, x) => a + x.length, 0);
+  parts.push(...cen, new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(csz), ...u32(off), 0, 0]));
+  return new Blob(parts, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xe = (v) => String(v ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const XCOL = (i) => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+/* foglio: { name, title, sub, cols:[{h, w, t}], rows:[[...]], tot:{label, sum:[indici colonne da sommare]} }
+   t = tipo colonna: l testo a sinistra, c centrato, s sì/no colorato, e euro, b spazio vuoto da compilare a mano */
+function sheetXml(sh) {
+  const n = sh.cols.length, H = 4; let rows = '';
+  const txt = (r, c, v, st) => `<c r="${XCOL(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  const num = (r, c, v, st) => `<c r="${XCOL(c)}${r}" s="${st}"><v>${v}</v></c>`;
+  const emp = (r, c, st) => `<c r="${XCOL(c)}${r}" s="${st}"/>`;
+  rows += `<row r="1" ht="30" customHeight="1">${txt(1, 0, sh.title, 1)}</row><row r="2" ht="18" customHeight="1">${txt(2, 0, sh.sub, 2)}</row>`;
+  rows += `<row r="${H}" ht="28" customHeight="1">${sh.cols.map((c, i) => txt(H, i, c.h, 3)).join('')}</row>`;
+  sh.rows.forEach((row, ri) => {
+    const r = H + 1 + ri, z = ri % 2; let cs = '';
+    sh.cols.forEach((c, i) => {
+      const v = row[i];
+      if (c.t === 's') cs += txt(r, i, v ? 'Sì' : 'No', v ? 8 : 9);
+      else if (c.t === 'b') cs += emp(r, i, 4 + z);
+      else if (c.t === 'e') cs += typeof v === 'number' ? num(r, i, v, 10 + z) : emp(r, i, 10 + z);
+      else if (typeof v === 'number') cs += num(r, i, v, 6 + z);
+      else cs += txt(r, i, v, (c.t === 'c' ? 6 : 4) + z);
+    });
+    rows += `<row r="${r}" ht="20" customHeight="1">${cs}</row>`;
+  });
+  let last = H + sh.rows.length;
+  if (sh.tot) {
+    const r = ++last; let cs = '';
+    sh.cols.forEach((c, i) => { cs += i === 0 ? txt(r, i, sh.tot.label, 12) : sh.tot.sum && sh.tot.sum.includes(i) ? num(r, i, sh.rows.reduce((a, x) => a + (Number(x[i]) || 0), 0), c.t === 'e' ? 14 : 13) : emp(r, i, 12); });
+    rows += `<row r="${r}" ht="22" customHeight="1">${cs}</row>`;
+  }
+  const cols = sh.cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.w || 14}" customWidth="1"/>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${H}" topLeftCell="A${H + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${rows}</sheetData>${sh.rows.length ? `<autoFilter ref="A${H}:${XCOL(n - 1)}${H + sh.rows.length}"/>` : ''}<mergeCells count="2"><mergeCell ref="A1:${XCOL(n - 1)}1"/><mergeCell ref="A2:${XCOL(n - 1)}2"/></mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+const STILI = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0&quot; €&quot;"/></numFmts><fonts count="7"><font><sz val="11"/><color rgb="FF1F1B3A"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FF1E1B4B"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF7A7699"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF16784A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFB4234A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1E1B4B"/><name val="Calibri"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E1B4B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F2FB"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9F5E8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE2E8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3DFFB"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD4D0EE"/></left><right style="thin"><color rgb="FFD4D0EE"/></right><top style="thin"><color rgb="FFD4D0EE"/></top><bottom style="thin"><color rgb="FFD4D0EE"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="15"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf><xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="6" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+async function xlsx(sheets, fname) {
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((x, i) => `<sheet name="${xe(x.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', STILI],
+    ...sheets.map((x, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(x)]),
+  ];
+  const blob = zip(files);
+  try { // iPhone/web app: il download diretto non funziona, si usa "Condividi" (Salva su File, Excel, Numbers...)
+    const f = new File([blob], fname, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: fname }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })), download: name });
+  const a = h('a', { href: URL.createObjectURL(blob), download: fname });
   document.body.append(a); a.click(); a.remove();
-};
+}
+const scName = (id) => (id === 'mirai' ? 'Mirai' : SCHN[id] || schoolName(id));
+function fogli() { // tutti i fogli Excel, ordinati
+  const ev = cfg.event, P = people().sort(byName), showSc = MODE === 'master' && !SINGLE;
+  const ambito = ui.school === 'all' ? (SINGLE ? 'Mirai' : 'Tutte le scuole') : scName(ui.school);
+  const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  const sub = (n, extra) => `${ambito} · ${n} ${n === 1 ? 'persona' : 'persone'}${extra ? ' · ' + extra : ''} · aggiornato al ${oggi}`;
+  const titolo = (t) => `Snow Day ${SD.dateIT(ev.date)} · ${t}`;
+  const sc = (p) => scName(schoolOf(p.b));
+  const eta = (p) => { const x = ageOf(p); return x == null ? '' : x; };
+  const nasc = (p) => (p.nascita ? dob(p) : '');
+  const pick = (cols, f) => { const idx = cols.map((c, i) => (c.sc && !showSc ? -1 : i)).filter((i) => i >= 0); return { cols: idx.map((i) => cols[i]), row: (p, k) => { const r = f(p, k); return idx.map((i) => r[i]); } }; };
+  const build = (name, title, cols, rowf, list, tot, extra) => { const t = pick(cols, rowf); return { name, title: titolo(title), sub: sub(list.length, extra), cols: t.cols, rows: list.map((p, i) => t.row(p, i)), tot: tot && { label: tot.label, sum: tot.sum.map((x) => t.cols.findIndex((c) => c.k === x)).filter((i) => i >= 0) } }; };
+  const ana = build('Anagrafica', 'Elenco completo', [
+    { h: 'Cognome', w: 20, k: 'cg' }, { h: 'Nome', w: 18, k: 'nm' }, { h: 'Data di nascita', w: 16, t: 'c', k: 'nas' }, { h: 'Età', w: 8, t: 'c', k: 'eta' }, { h: 'Telefono', w: 19, t: 'c', k: 'tel' }, { h: 'Pacchetto', w: 11, t: 'c', k: 'pk' }, { h: 'Scuola', w: 26, sc: 1, k: 'sc' }, { h: 'Soldi consegnati', w: 18, t: 's', k: 'pg' }, { h: 'Modulo consegnato', w: 20, t: 's', k: 'md' }, { h: 'Importo', w: 12, t: 'e', k: 'imp' }, { h: 'Codice', w: 14, t: 'c', k: 'cod' },
+  ], (p) => [p.cognome, p.nome, nasc(p), eta(p), p.telefono, p.pacchetto, sc(p), p.pagato, p.modulo, price(p), p.b.ref], P, { label: 'Totale', sum: ['imp'] }, `${P.filter((p) => p.pagato).length} hanno pagato, ${P.filter((p) => p.modulo).length} hanno consegnato il modulo`);
+  const pull = build('Pullman', 'Elenco pullman', [
+    { h: 'N.', w: 6, t: 'c', k: 'n' }, { h: 'Cognome', w: 20, k: 'cg' }, { h: 'Nome', w: 18, k: 'nm' }, { h: 'Telefono', w: 19, t: 'c', k: 'tel' }, { h: 'Pacchetto', w: 11, t: 'c', k: 'pk' }, { h: 'Scuola', w: 26, sc: 1, k: 'sc' }, { h: 'Età', w: 8, t: 'c', k: 'eta' }, { h: 'Soldi', w: 11, t: 's', k: 'pg' }, { h: 'Modulo', w: 11, t: 's', k: 'md' }, { h: 'Presente', w: 12, t: 'b', k: 'pr' },
+  ], (p, i) => [i + 1, p.cognome, p.nome, p.telefono, p.pacchetto, sc(p), eta(p), p.pagato, p.modulo, ''], P);
+  const perPk = P.slice().sort((a, c) => a.pacchetto.localeCompare(c.pacchetto) || byName(a, c));
+  const pac = build('Pacchetti', 'Persone per pacchetto', [
+    { h: 'Pacchetto', w: 11, t: 'c', k: 'pk' }, { h: 'Cognome', w: 20, k: 'cg' }, { h: 'Nome', w: 18, k: 'nm' }, { h: 'Telefono', w: 19, t: 'c', k: 'tel' }, { h: 'Scuola', w: 26, sc: 1, k: 'sc' }, { h: 'Soldi consegnati', w: 18, t: 's', k: 'pg' }, { h: 'Modulo consegnato', w: 20, t: 's', k: 'md' }, { h: 'Importo', w: 12, t: 'e', k: 'imp' },
+  ], (p) => [p.pacchetto, p.cognome, p.nome, p.telefono, sc(p), p.pagato, p.modulo, price(p)], perPk, { label: 'Totale', sum: ['imp'] }, Object.values(PK).map((k) => `${k.id}: ${P.filter((p) => p.pacchetto === k.id).length}`).join(', '));
+  const M = P.filter((p) => p.fascia === 'minorenne');
+  const min = build('Minorenni', 'Minorenni', [
+    { h: 'Cognome', w: 20, k: 'cg' }, { h: 'Nome', w: 18, k: 'nm' }, { h: 'Data di nascita', w: 16, t: 'c', k: 'nas' }, { h: 'Età', w: 8, t: 'c', k: 'eta' }, { h: 'Telefono', w: 19, t: 'c', k: 'tel' }, { h: 'Scuola', w: 26, sc: 1, k: 'sc' }, { h: 'Modulo genitori', w: 20, t: 's', k: 'md' }, { h: 'Soldi', w: 11, t: 's', k: 'pg' },
+  ], (p) => [p.cognome, p.nome, nasc(p), eta(p), p.telefono, sc(p), p.modulo, p.pagato], M);
+  const C = P.filter((p) => p.pacchetto === 'C');
+  const nol = build('Noleggio', 'Noleggio sci e snowboard (pacchetto C)', [
+    { h: 'Cognome', w: 20, k: 'cg' }, { h: 'Nome', w: 18, k: 'nm' }, { h: 'Telefono', w: 19, t: 'c', k: 'tel' }, { h: 'Scuola', w: 26, sc: 1, k: 'sc' }, { h: 'Altezza (cm)', w: 14, t: 'b', k: 'a' }, { h: 'Peso (kg)', w: 12, t: 'b', k: 'p' }, { h: 'Scarpe', w: 10, t: 'b', k: 's' }, { h: 'Sci / Snowboard', w: 17, t: 'b', k: 'ss' },
+  ], (p) => [p.cognome, p.nome, p.telefono, sc(p), '', '', '', ''], C);
+  return { anagrafica: ana, pullman: pull, pacchetti: pac, minorenni: min, noleggio: nol };
+}
 const yesno = (v) => (v ? 'sì' : 'no');
 function renderLists() {
   const all = people().sort(byName);
@@ -510,7 +600,12 @@ function renderLists() {
   const pk = (p) => h('span', { class: 'badge' }, p.pacchetto);
   const ok = (v) => h('span', { class: 'pill' + (v ? ' on' : '') }, v ? 'sì' : 'no');
   let body, title, rows4csv;
-  if (ui.list === 'pullman') {
+  if (ui.list === 'anagrafica') {
+    title = `Elenco completo · ${all.length} persone`;
+    const sch = (p) => scName(schoolOf(p.b)), showSc = MODE === 'master' && !SINGLE;
+    body = tbl(all, [['Cognome e nome', nm], ['Nascita', dob], ['Telefono', phone], ['Pacc.', pk], ...(showSc ? [['Scuola', sch]] : []), ['Soldi', (p) => ok(p.pagato)], ['Modulo', (p) => ok(p.modulo)]], [(p) => `${p.telefono} · ${p.pacchetto}${showSc ? ' · ' + sch(p) : ''}`, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.modulo ? ' on' : '') }, 'Modulo'))]);
+    rows4csv = [['Cognome', 'Nome', 'Nascita', 'Telefono', 'Pacchetto', 'Scuola', 'Soldi', 'Modulo'], ...all.map((p) => [p.cognome, p.nome, dob(p), p.telefono, p.pacchetto, scName(schoolOf(p.b)), yesno(p.pagato), yesno(p.modulo)])];
+  } else if (ui.list === 'pullman') {
     title = `Elenco per il pullman · ${all.length} persone`;
     body = tbl(all, [['Cognome e nome', nm], ['Telefono', phone], ['Pacc.', pk], ['Età', (p) => (p.fascia === 'minorenne' ? 'min.' : 'magg.')], ['Pagato', (p) => ok(p.pagato)], ['Modulo', (p) => ok(p.modulo)], ['Presente', () => h('span', { class: 'box' })]], [(p) => `${p.telefono} · ${p.pacchetto} · ${p.fascia === 'minorenne' ? 'minorenne' : 'maggiorenne'}`, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.modulo ? ' on' : '') }, 'Modulo'))]);
     rows4csv = [['Cognome', 'Nome', 'Telefono', 'Nascita', 'Pacchetto', 'Età', 'Pagato', 'Modulo', 'Codice'], ...all.map((p) => [p.cognome, p.nome, p.telefono, dob(p), p.pacchetto, p.fascia, yesno(p.pagato), yesno(p.modulo), p.b.ref])];
@@ -530,7 +625,7 @@ function renderLists() {
     rows4csv = [['Cognome', 'Nome', 'Telefono', 'Altezza', 'Peso', 'Scarpe', 'Sci/Snow'], ...rs.map((p) => [p.cognome, p.nome, p.telefono, '', '', '', ''])];
   }
   $('#v-lists').replaceChildren(tabs,
-    h('div', { class: 'lhead' }, h('b', {}, title), h('span', { class: 'no-print' }, h('button', { class: 'btn', type: 'button', onclick: () => (standalone() ? shareText(title, title + '\n' + rows4csv.map((r) => r.join(' · ')).join('\n')) : window.print()) }, ic('print'), standalone() ? 'Condividi' : 'Stampa'), ' ', h('button', { class: 'btn', type: 'button', onclick: () => csv(rows4csv, `snowday-${ui.list}.csv`) }, ic('down'), 'Excel'))),
+    h('div', { class: 'lhead' }, h('b', {}, title), h('span', { class: 'no-print' }, h('button', { class: 'btn', type: 'button', onclick: () => (standalone() ? shareText(title, title + '\n' + rows4csv.map((r) => r.join(' · ')).join('\n')) : window.print()) }, ic('print'), standalone() ? 'Condividi' : 'Stampa'), ' ', h('button', { class: 'btn', type: 'button', onclick: () => xlsx([fogli()[ui.list]], `snowday-${ui.list}.xlsx`) }, ic('down'), 'Excel'))),
     body);
 }
 
@@ -548,7 +643,8 @@ function renderTools() {
   const phones = (arr) => arr.map((p) => `${fullName(p)}: ${p.telefono}`).join('\n');
   const capIn = h('input', { type: 'number', min: 0, inputmode: 'numeric', placeholder: 'es. 60', value: LS(capKey()) || '', 'aria-label': 'Posti totali' });
   const trow = (t, sub, btn) => h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, t), h('small', {}, sub)), btn);
-  const exportAll = () => csv([['Codice', 'Prenotata il', 'Cognome', 'Nome', 'Telefono', 'Nascita', 'Età', 'Pacchetto', 'Prezzo €', 'Pagato', 'Modulo', 'Gruppo', 'Nota'], ...bookings.flatMap((b) => b.people.map((p) => [b.ref, dFull(b.createTime), p.cognome, p.nome, p.telefono, dob(p), p.fascia, p.pacchetto, price(p), yesno(paidOf(p, b)), yesno(modOf(p, b)), b.people.length > 1 ? 'gruppo di ' + b.people.length : '', b.note || '']))], 'snowday-prenotazioni.csv');
+  const exportAll = () => xlsx([fogli().anagrafica], 'snowday-anagrafica.xlsx');
+  const exportTutto = () => { const f = fogli(); xlsx([f.anagrafica, f.pullman, f.pacchetti, f.minorenni, f.noleggio], 'snowday-tutti-gli-elenchi.xlsx'); };
   $('#v-tools').replaceChildren(
     h('div', { class: 'card' }, h('h2', {}, 'Avvisa su WhatsApp'),
       h('div', { class: 'chips grid3' }, [['dapagare', 'Non hanno pagato'], ['senzamodulo', 'Senza modulo'], ['incompleti', 'Incompleti']].map(([id, t]) => h('button', { class: 'fc', 'aria-pressed': target === id, onclick: () => { LS('wa-target', id); renderTools(); } }, t, h('em', {}, String(targets[id].length))))),
@@ -561,7 +657,8 @@ function renderTools() {
         trow('Copia tutti i telefoni', `${P.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(P), 'Telefoni copiati') }, 'Copia')),
         trow('Telefoni di chi non ha pagato', `${targets.dapagare.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(targets.dapagare), 'Telefoni copiati') }, 'Copia')),
         trow('Telefoni senza modulo', `${targets.senzamodulo.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(targets.senzamodulo), 'Telefoni copiati') }, 'Copia')),
-        trow('Scarica tutto in Excel', 'Una riga per persona', h('button', { class: 'btn', onclick: exportAll }, ic('down'), 'Scarica')),
+        trow('Elenco completo in Excel', 'Nome, nascita, telefono, pacchetto, scuola, soldi e modulo', h('button', { class: 'btn pri', onclick: exportAll }, ic('down'), 'Scarica')),
+        trow('Tutti gli elenchi in un file', 'Anagrafica, pullman, pacchetti, minorenni, noleggio', h('button', { class: 'btn', onclick: exportTutto }, ic('down'), 'Scarica')),
         trow('Widget per la Home', 'Dati live sul telefono', h('a', { class: 'btn', href: '../widget/', target: '_blank', rel: 'noopener' }, 'Apri')),
         trow('Elenchi da stampare', 'Pullman, pacchetti, minorenni, noleggio', h('button', { class: 'btn', onclick: () => go('lists') }, 'Apri')))),
     h('details', { class: 'card fold' }, h('summary', {}, 'Altre impostazioni'),
