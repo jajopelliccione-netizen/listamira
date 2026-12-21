@@ -238,6 +238,9 @@ a{color:inherit}
 
 .agebadge{font-size:.8rem;font-weight:600;color:#6a5d99;margin-top:6px;min-height:1.2em}.agebadge.ok{color:var(--ok)}
 .f input[type=date]{width:100%;font:500 1rem var(--body);padding:13px 14px;border:2px solid #d9d2f2;border-radius:12px;background:#fbfaff;color:var(--ink);min-width:0;min-height:50px}
+.f input[type=date]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;max-width:100%;min-width:0;width:100%;text-align:left;line-height:1.3;margin:0}
+.f input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em;margin:0}
+.f input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
 .f input[type=date]:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 4px rgba(77,28,145,.15);background:#fff}
 .f.bad input[type=date]{border-color:var(--err);background:#fff6f7}
 
