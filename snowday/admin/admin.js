@@ -8,6 +8,16 @@ const h = (tag, attrs = {}, ...kids) => {
   kids.flat().forEach((c) => c != null && c !== false && e.append(c));
   return e;
 };
+const standalone = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+async function copyText(t) { // copia anche nelle web app iPhone
+  try { await copyText(t); return; } catch { /* provo l'altro metodo */ }
+  const ta = h('textarea', { readonly: true, style: 'position:fixed;top:0;left:0;opacity:0' }); ta.value = t; document.body.append(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* */ } ta.remove(); if (!ok) throw new Error('copy');
+}
+async function shareText(title, text) { // condividi / salva dove stampare e scaricare non si può
+  if (navigator.share) { try { await navigator.share({ title, text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await copyText(text); flash('Elenco copiato: incollalo dove vuoi', true, 2500); } catch { flash('Non riesco a condividere da questo dispositivo.'); }
+}
 /* icone (solo SVG fissi, nessun dato utente) */
 const IC = {
   home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -167,7 +177,7 @@ function renderSchoolSel() {
   const sel = $('#school-sel'); if (!sel) return;
   const opts = [...(MODE === 'master' ? [['all', 'Tutte le scuole']] : []), ...schools.map((x) => [x.id, x.name])];
   sel.replaceChildren(...opts.map(([v, t]) => h('option', { value: v, selected: ui.school === v }, t)));
-  sel.value = ui.school; sel.hidden = SINGLE || (opts.length < 2 && MODE === 'school');
+  sel.value = ui.school; sel.hidden = SINGLE || (opts.length < 2 && MODE === 'school'); document.body.classList.toggle('has-sel', !sel.hidden);
   const nm = $('#school-name'); if (nm) { nm.textContent = MODE === 'school' && schools.length === 1 ? schools[0].name : ''; nm.hidden = !nm.textContent; }
   /* titolo della scheda e nome dell'app: SnowDay · nome della scuola */
   const tt = MODE === 'school' && schools.length === 1 ? 'SnowDay · ' + schools[0].name : SINGLE ? 'SnowDay' : MODE === 'master' ? 'SnowDay · Astra Events' : 'SnowDay Scuola';
@@ -356,7 +366,7 @@ function renderLinks() {
     try { await api((t) => SD.links.create(cfg, { label: lab.value.trim(), max: m, used: 0, active: true, school: sch }, { id, token: t })); ALLL.unshift({ id, label: lab.value.trim(), max: m, used: 0, active: true, school: sch }); applySchool(); renderLinks(); flash('Link creato', true, 1800); }
     catch (e) { if (e.message !== 'auth') flash(e.message); }
   };
-  const copy = async (txt) => { try { await navigator.clipboard.writeText(txt); flash('Link copiato', true, 1500); } catch { flash('Non riesco a copiare: tieni premuto sul link e copialo.'); } };
+  const copy = async (txt) => { try { await copyText(txt); flash('Link copiato', true, 1500); } catch { flash('Non riesco a copiare: tieni premuto sul link e copialo.'); } };
   const setMax = async (l, v) => { v = Math.max(l.used, Math.min(200, v)); if (v === l.max) return; try { await api((t) => SD.links.update(cfg, l.id, { max: v }, t)); l.max = v; renderLinks(); } catch (e) { if (e.message !== 'auth') flash(e.message); } };
   const card = (l) => {
     const used = usedBy(l.id), full = l.used >= l.max, pct = Math.min(100, (l.used / l.max) * 100), url = linkUrl(l);
@@ -366,7 +376,7 @@ function renderLinks() {
         h('span', { class: 'pill ' + (!l.active ? '' : full ? '' : 'on') }, !l.active ? 'Disattivato' : full ? 'Esaurito' : 'Attivo')),
       h('div', { class: 'lk-n' }, h('b', {}, `${l.used} / ${l.max}`), h('span', {}, 'persone prenotate')),
       h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${pct}%;background:${full ? 'var(--warn)' : ''}` })),
-      used !== l.used ? h('small', { class: 'mut' }, `Dalle prenotazioni risultano ${used} persone: premi “Ricalcola” per allinearlo.`) : null,
+      used !== l.used ? h('small', { class: 'mut' }, `Conteggio da ricalcolare (${used}): apri “Modifica o elimina”.`) : null,
       h('div', { class: 'lk-act' },
         h('button', { class: 'btn pri', type: 'button', onclick: () => copy(url) }, 'Copia link'),
         h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent('Prenota il tuo posto per il Snow Day: ' + url) }, ic('chat'), 'Invia su WhatsApp')),
@@ -382,8 +392,7 @@ function renderLinks() {
   $('#v-links').replaceChildren(...[
     linksErr ? h('div', { class: 'msg err' }, 'Non riesco a leggere i link: ' + linksErr) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Nuovo link di prenotazione'),
-      h('p', { class: 'mut', style: 'margin:0 0 14px;font-size:13px' }, 'Chi apre il link può prenotare fino al numero di persone che scegli.'),
-      h('div', { class: 'frm' }, schSel ? h('label', {}, 'Scuola') : null, schSel, h('label', {}, 'Nome del link (solo per te)'), lab, h('label', {}, 'Quante persone possono prenotare?'), max, h('button', { class: 'btn pri block', type: 'button', onclick: create }, 'Crea link'))),
+      h('div', { class: 'frm' }, schSel ? h('label', {}, 'Scuola') : null, schSel, h('label', {}, 'Nome del link'), lab, h('label', {}, 'Quante persone?'), max, h('button', { class: 'btn pri block', type: 'button', onclick: create }, 'Crea link'))),
     ...(links.length ? links.map(card) : [h('div', { class: 'card empty' }, linksErr ? '' : 'Nessun link ancora. Crea il primo qui sopra.')])].filter(Boolean));
 }
 
@@ -412,7 +421,7 @@ function renderNoAccess() {
 const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 const genPw = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(10))].map((b) => c[b % c.length]).join(''); };
 const panelUrl = () => new URL('../scuola/', location.href).href;
-const phonesArea = (v) => h('textarea', { rows: 3, placeholder: 'Numeri per prenotare, uno per riga (es. Mario 333 1234567)', maxlength: 400, 'aria-label': 'Numeri di telefono' }, v || '');
+const phonesArea = (v) => h('textarea', { rows: 2, placeholder: 'Numeri per prenotare, uno per riga (es. Mario 333 1234567)', maxlength: 400, 'aria-label': 'Numeri di telefono' }, v || '');
 const phLines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 10);
 const phDoc = (t) => { const L = phLines(t), f = (L[0] || '').match(/\+?\d[\d\s]{6,}\s*$/); const n = f ? f[0].trim() : ''; return { phones: L, phone: n, phoneIntl: phoneIntl(n) }; };
 const phoneIntl = (t) => { const d = (t || '').replace(/\D/g, ''); return !d ? '' : d.startsWith('39') && d.length > 10 ? d : '39' + d; };
@@ -422,7 +431,7 @@ function renderSchools() {
   const pgc = chk('Pagina personalizzata con il nome della scuola', false);
   const ad = h('input', { type: 'text', placeholder: 'Indirizzo del sito (es. gullace)', maxlength: 30, autocapitalize: 'none', 'aria-label': 'Indirizzo del sito della scuola' });
   const ph = phonesArea('');
-  const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
+  const copy = async (txt, ok) => { try { await copyText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
   const create = async () => {
     const name = nm.value.trim(); if (name.length < 3) return flash('Scrivi il nome della scuola.');
     let id = slug((pgc.i.checked && ad.value.trim()) || name) || 'scuola'; if (['all', 'admin', 'scuola', 'snowday', 'index'].includes(id)) id += '-s';
@@ -469,19 +478,24 @@ function renderSchools() {
           try { await api((t) => SD.schools.update(cfg, x.id, d, t)); Object.assign(x, d); renderSchoolSel(); renderSchools(); flash('Salvato', true, 1500); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, 'Salva'),
           x.id !== 'mirai' && !st.bk && !st.nolink ? h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { if (!confirm(`Eliminare la scuola “${x.name}”?`)) return; try { await api((t) => SD.schools.remove(cfg, x.id, t)); await api((t) => SD.access.remove(cfg, x.id, t)); schools = schools.filter((y) => y !== x); delete access[x.id]; if (ui.school === x.id) ui.school = 'all'; applySchool(); renderSchoolSel(); renderSchools(); } catch (e) { if (e.message !== 'auth') flash(e.message); } } }, 'Elimina scuola') : null)));
   };
+  const adWrap = h('div', { hidden: true }, ad); pgc.i.addEventListener('change', () => { adWrap.hidden = !pgc.i.checked; });
+  const newForm = h('details', { class: 'card fold', open: !schools.some((x) => x.id !== 'mirai') }, h('summary', {}, '＋ Nuova scuola'), h('div', { class: 'frm' }, nm, ph, pgc.row, adWrap, h('button', { class: 'btn pri block', type: 'button', onclick: create }, 'Aggiungi scuola')));
   $('#v-schools').replaceChildren(...[
     schoolsErr ? h('div', { class: 'msg err' }, 'Le scuole non sono ancora attive: servono le nuove regole del database (Firebase → Firestore → Regole). Dettaglio: ' + schoolsErr) : null,
-    h('div', { class: 'card' }, h('h2', {}, 'Nuova scuola'),
-      h('p', { class: 'mut', style: 'margin:0 0 12px;font-size:13px' }, 'Ogni scuola ha i suoi link, le sue prenotazioni e un pannello a parte: ' + panelUrl().replace(/^https?:\/\//, '')),
-      h('div', { class: 'frm' }, nm, ph, pgc.row, ad, h('button', { class: 'btn pri', type: 'button', onclick: create }, 'Aggiungi scuola'))),
+    newForm,
     ...(schoolsErr ? [] : schools.map(card))].filter(Boolean));
 }
 
 /* ---------- LISTE ---------- */
 const LISTS = [['pullman', 'Pullman'], ['pacchetti', 'Pacchetti'], ['minorenni', 'Minorenni'], ['noleggio', 'Noleggio']];
-const csv = (rows, name) => {
+const csv = async (rows, name) => {
   const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(esc).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: name });
+  const txt = '\ufeff' + rows.map((r) => r.map(esc).join(';')).join('\r\n');
+  try { // iPhone/web app: il download diretto non funziona, si usa "Condividi" (Salva su File, Excel, Mail...)
+    const f = new File([txt], name, { type: 'text/csv' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })), download: name });
   document.body.append(a); a.click(); a.remove();
 };
 const yesno = (v) => (v ? 'sì' : 'no');
@@ -498,7 +512,7 @@ function renderLists() {
   let body, title, rows4csv;
   if (ui.list === 'pullman') {
     title = `Elenco per il pullman · ${all.length} persone`;
-    body = tbl(all, [['Cognome e nome', nm], ['Telefono', phone], ['Pacc.', pk], ['Età', (p) => (p.fascia === 'minorenne' ? 'min.' : 'magg.')], ['Pagato', (p) => ok(p.pagato)], ['Modulo', (p) => ok(p.modulo)], ['Presente', () => h('span', { class: 'box' })]], [(p) => `${p.telefono} · Pacc. ${p.pacchetto} · ${p.fascia === 'minorenne' ? 'minorenne' : 'maggiorenne'}`, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.modulo ? ' on' : '') }, 'Modulo'))]);
+    body = tbl(all, [['Cognome e nome', nm], ['Telefono', phone], ['Pacc.', pk], ['Età', (p) => (p.fascia === 'minorenne' ? 'min.' : 'magg.')], ['Pagato', (p) => ok(p.pagato)], ['Modulo', (p) => ok(p.modulo)], ['Presente', () => h('span', { class: 'box' })]], [(p) => `${p.telefono} · ${p.pacchetto} · ${p.fascia === 'minorenne' ? 'minorenne' : 'maggiorenne'}`, (p) => h('span', { class: 'pills' }, h('span', { class: 'pill' + (p.pagato ? ' on' : '') }, '€'), h('span', { class: 'pill' + (p.modulo ? ' on' : '') }, 'Modulo'))]);
     rows4csv = [['Cognome', 'Nome', 'Telefono', 'Nascita', 'Pacchetto', 'Età', 'Pagato', 'Modulo', 'Codice'], ...all.map((p) => [p.cognome, p.nome, p.telefono, dob(p), p.pacchetto, p.fascia, yesno(p.pagato), yesno(p.modulo), p.b.ref])];
   } else if (ui.list === 'pacchetti') {
     title = 'Persone per pacchetto';
@@ -516,7 +530,7 @@ function renderLists() {
     rows4csv = [['Cognome', 'Nome', 'Telefono', 'Altezza', 'Peso', 'Scarpe', 'Sci/Snow'], ...rs.map((p) => [p.cognome, p.nome, p.telefono, '', '', '', ''])];
   }
   $('#v-lists').replaceChildren(tabs,
-    h('div', { class: 'lhead' }, h('b', {}, title), h('span', { class: 'no-print' }, h('button', { class: 'btn sm', type: 'button', onclick: () => window.print() }, ic('print'), 'Stampa'), ' ', h('button', { class: 'btn sm', type: 'button', onclick: () => csv(rows4csv, `snowday-${ui.list}.csv`) }, ic('down'), 'Excel'))),
+    h('div', { class: 'lhead' }, h('b', {}, title), h('span', { class: 'no-print' }, h('button', { class: 'btn', type: 'button', onclick: () => (standalone() ? shareText(title, title + '\n' + rows4csv.map((r) => r.join(' · ')).join('\n')) : window.print()) }, ic('print'), standalone() ? 'Condividi' : 'Stampa'), ' ', h('button', { class: 'btn', type: 'button', onclick: () => csv(rows4csv, `snowday-${ui.list}.csv`) }, ic('down'), 'Excel'))),
     body);
 }
 
@@ -530,14 +544,13 @@ function renderTools() {
   const list = targets[target];
   const msgFor = (p) => { const cosa = [!p.pagato && 'i soldi', !p.modulo && 'il modulo di adesione firmato'].filter(Boolean).join(' e ') || 'nulla'; return (LS('wa-msg') || DEFAULT_MSG).replace(/\{nome\}/g, p.nome).replace(/\{codice\}/g, p.b.ref).replace(/\{totale\}/g, euro(price(p))).replace(/\{cosa\}/g, cosa).replace(/\{data\}/g, SD.dateIT(ev.date)).replace(/\{scadenza\}/g, SD.dateIT(ev.deadline)); };
   const tx = h('textarea', { rows: 5, 'aria-label': 'Testo del messaggio' }); tx.value = tmpl;
-  const copy = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
+  const copy = async (txt, ok) => { try { await copyText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
   const phones = (arr) => arr.map((p) => `${fullName(p)}: ${p.telefono}`).join('\n');
   const capIn = h('input', { type: 'number', min: 0, inputmode: 'numeric', placeholder: 'es. 60', value: LS(capKey()) || '', 'aria-label': 'Posti totali' });
   const trow = (t, sub, btn) => h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, t), h('small', {}, sub)), btn);
   const exportAll = () => csv([['Codice', 'Prenotata il', 'Cognome', 'Nome', 'Telefono', 'Nascita', 'Età', 'Pacchetto', 'Prezzo €', 'Pagato', 'Modulo', 'Gruppo', 'Nota'], ...bookings.flatMap((b) => b.people.map((p) => [b.ref, dFull(b.createTime), p.cognome, p.nome, p.telefono, dob(p), p.fascia, p.pacchetto, price(p), yesno(paidOf(p, b)), yesno(modOf(p, b)), b.people.length > 1 ? 'gruppo di ' + b.people.length : '', b.note || '']))], 'snowday-prenotazioni.csv');
   $('#v-tools').replaceChildren(
     h('div', { class: 'card' }, h('h2', {}, 'Avvisa su WhatsApp'),
-      h('p', { class: 'mut', style: 'margin:0 0 12px;font-size:13px' }, 'Scegli chi avvisare e tocca “Invia”: si apre WhatsApp con il messaggio già scritto.'),
       h('div', { class: 'chips grid3' }, [['dapagare', 'Non hanno pagato'], ['senzamodulo', 'Senza modulo'], ['incompleti', 'Incompleti']].map(([id, t]) => h('button', { class: 'fc', 'aria-pressed': target === id, onclick: () => { LS('wa-target', id); renderTools(); } }, t, h('em', {}, String(targets[id].length))))),
       h('div', { class: 'wa-list' }, list.length ? list.map((p) => h('div', { class: 'wa-item' }, h('span', { class: 'wn' }, h('b', {}, fullName(p)), h('small', {}, p.b.ref + ' · ' + euro(price(p)))), h('a', { class: 'lk wa', href: `https://wa.me/${waNum(p.telefono)}?text=${encodeURIComponent(msgFor(p))}`, target: '_blank', rel: 'noopener' }, ic('chat'), 'Invia'))) : [h('div', { class: 'mut', style: 'padding:10px 0' }, 'Nessuno da avvisare ✓')]),
       h('details', { class: 'more' }, h('summary', {}, 'Cambia il testo del messaggio'),
