@@ -23,11 +23,12 @@
   const slugOk = /^[a-z0-9-]{2,40}$/.test(seg) && !['admin', 'scuola', 'snowday', 'index', 'widget'].includes(seg);
   let schoolId = (link && link.school) || (slugOk ? seg : 'mirai');
   let school = null;
-  if (schoolId !== 'mirai') {
+  const esterni = schoolId === 'esterni'; // link per esterni: pagina Astra, prenotazioni visibili solo nel pannello Astra
+  if (schoolId !== 'mirai' && !esterni) {
     try { school = await SD.schools.get(cfg, schoolId); } catch { school = null; }
     if (!school && !link && slugOk) { try { const f = await SD.where(cfg, 'snowday_schools', 'slug', 'EQUAL', seg); if (f[0]) { school = f[0]; schoolId = f[0].id; } } catch { school = null; } } // indirizzo diverso dal codice interno
   }
-  const isMirai = schoolId === 'mirai' || !school;
+  const isMirai = !esterni && (schoolId === 'mirai' || !school);
   const custom = !!(school && school.page === true && !isMirai); // pagina personalizzata: solo per le scuole che l'hanno attivata
   /* sul sito di Astra Events (defaultBrand = astra) la home generale è solo Astra; ogni scuola ha la sua pagina */
   const neutral = ev.defaultBrand === 'astra' && !custom && !(schoolId === 'mirai' && (link || (slugOk && seg === 'mirai')));
@@ -38,6 +39,7 @@
   }
   if (neutral) { const ti = document.querySelector('.title img'); if (ti) ti.src = 'img/title-home.webp'; const kk = document.querySelector('.kicker'); if (kk) kk.hidden = true; }
   const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
+    : esterni ? { name: '', phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
     : { name: school.name, phone: school.phone || ev.contactPhone, phoneIntl: school.phoneIntl || ev.contactPhoneIntl, instagram: school.instagram || ev.contactInstagram, handle: school.handle || ev.contactInstagramHandle };
   const remaining = link && why === 'ok' ? link.max - link.used : 0;
   const locked = why !== 'ok';
@@ -59,10 +61,10 @@
     $('#gate-tel').closest('p').replaceChildren('Sei rappresentante di istituto, ne conosci uno o vuoi partecipare come esterno? Scrivici al ', h('b', {}, h('a', { href: 'tel:+' + SC.phoneIntl }, SC.phone)), h('br'), 'oppure su Instagram a ', h('b', {}, h('a', { href: SC.instagram, target: '_blank', rel: 'noopener' }, SC.handle)));
   }
   /* titolo della scheda e icona: SnowDay · nome della scuola (l'icona di Mirai resta solo su Mirai) */
-  if (!isMirai) document.title = 'SnowDay · ' + SC.name; else if (neutral) document.title = 'SnowDay · Astra Events';
+  if (!isMirai && !esterni) document.title = 'SnowDay · ' + SC.name; else if (neutral || esterni) document.title = 'SnowDay · Astra Events';
   if (ev.favicon && !showMirai) { const lk = document.querySelector('link[rel=icon]'); if (lk) lk.href = ev.favicon; }
   /* le scuole: solo numeri di telefono (anche più di uno), niente Instagram */
-  if (!isMirai) {
+  if (!isMirai && !esterni) {
     const intl = (t) => { const d = String(t).replace(/\D/g, ''); return d.startsWith('39') && d.length > 10 ? d : '39' + d; };
     const parse = (t) => { const str = String(t), m = str.match(/\+?\d[\d\s.\-]{6,}\d/); const num = (m ? m[0] : str).replace(/\s+/g, ' ').trim(); const label = m ? (str.slice(0, m.index) + ' ' + str.slice(m.index + m[0].length)).replace(/[,;:–\-\s]+$/g, '').replace(/^[,;:–\-\s]+/g, '').trim() : ''; return { label, num, intl: intl(num) }; };
     const raw = Array.isArray(school.phones) && school.phones.length ? school.phones.flatMap((x) => String(x).split(/[;\n]|,(?=\s*[A-Za-zÀ-ÿ+\d])/)).map((x) => x.trim()).filter(Boolean) : [];

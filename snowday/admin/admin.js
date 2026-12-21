@@ -48,7 +48,7 @@ let cfg, PK = {}, bookings = [], links = [], linksErr = '';
 let ALLX = [], SCHN = {}, ALLB = [], ALLL = [], schools = [], access = {}, noAccess = false, schoolsErr = '';
 const ui = { view: 'home', filter: 'tutte', q: '', sort: 'recenti', list: 'anagrafica', open: null, school: 'all' };
 const schoolOf = (x) => x.school || 'mirai';
-const schoolName = (id) => (schools.find((x) => x.id === id) || {}).name || id;
+const schoolName = (id) => (id === 'esterni' ? 'Esterni' : (schools.find((x) => x.id === id) || {}).name || id);
 /* mostra solo i dati della scuola scelta (o di tutte, per l'admin Mirai) */
 function applySchool() {
   bookings = ui.school === 'all' ? ALLB : ALLB.filter((b) => schoolOf(b) === ui.school);
@@ -175,7 +175,7 @@ async function load(manual) {
 }
 function renderSchoolSel() {
   const sel = $('#school-sel'); if (!sel) return;
-  const opts = [...(MODE === 'master' ? [['all', 'Tutte le scuole']] : []), ...schools.map((x) => [x.id, x.name])];
+  const opts = [...(MODE === 'master' ? [['all', 'Tutte le scuole']] : []), ...schools.map((x) => [x.id, x.name]), ...(MODE === 'master' && !SINGLE ? [['esterni', 'Esterni']] : [])];
   sel.replaceChildren(...opts.map(([v, t]) => h('option', { value: v, selected: ui.school === v }, t)));
   sel.value = ui.school; sel.hidden = SINGLE || (opts.length < 2 && MODE === 'school'); document.body.classList.toggle('has-sel', !sel.hidden);
   const nm = $('#school-name'); if (nm) { nm.textContent = MODE === 'school' && schools.length === 1 ? schools[0].name : ''; nm.hidden = !nm.textContent; }
@@ -367,7 +367,7 @@ async function syncLink(id) {
 const newToken = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
 function renderLinks() {
   const lab = h('input', { type: 'text', placeholder: 'Nome del link (es. Classe 4A, Mario)', maxlength: 60, 'aria-label': 'Nome del link' });
-  const schSel = MODE === 'master' && !SINGLE ? h('select', { 'aria-label': 'Scuola del link' }, schools.map((x) => h('option', { value: x.id, selected: ui.school === x.id }, x.name))) : null;
+  const schSel = MODE === 'master' && !SINGLE ? h('select', { 'aria-label': 'Scuola del link' }, [...schools.map((x) => h('option', { value: x.id, selected: ui.school === x.id }, x.name)), h('option', { value: 'esterni', selected: ui.school === 'esterni' }, 'Esterni (visibili solo da Astra)')]) : null;
   const max = h('input', { type: 'number', min: 1, max: 200, inputmode: 'numeric', value: '5', 'aria-label': 'Numero massimo di persone' });
   const create = async () => {
     const m = Math.round(Number(max.value));
@@ -414,15 +414,15 @@ const stat = (sid) => {
 };
 function totalsCard() {
   const by = {}; let n = 0;
-  for (const b of ALLX) { const id = b.school || 'mirai', k = b.people.length; n += k; (by[id] = by[id] || { n: 0, bk: 0 }).n += k; by[id].bk++; }
+  for (const b of ALLX.filter((x) => (x.school || 'mirai') !== 'esterni')) { const id = b.school || 'mirai', k = b.people.length; n += k; (by[id] = by[id] || { n: 0, bk: 0 }).n += k; by[id].bk++; }
   const rows = Object.entries(by).sort((a, c) => c[1].n - a[1].n);
   return h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, 'Posti occupati'),
-    h('div', { class: 'card stats', style: 'grid-template-columns:1fr 1fr;margin:0 0 10px' }, h('div', { class: 'stat' }, h('b', {}, String(n)), h('span', {}, n === 1 ? 'posto occupato' : 'posti occupati'), h('small', {}, 'tutte le scuole')), h('div', { class: 'stat' }, h('b', {}, String(ALLX.length)), h('span', {}, 'prenotazioni'), h('small', {}, 'totali'))),
+    h('div', { class: 'card stats', style: 'grid-template-columns:1fr 1fr;margin:0 0 10px' }, h('div', { class: 'stat' }, h('b', {}, String(n)), h('span', {}, n === 1 ? 'posto occupato' : 'posti occupati'), h('small', {}, 'tutte le scuole')), h('div', { class: 'stat' }, h('b', {}, String(ALLX.filter((x) => (x.school || 'mirai') !== 'esterni').length)), h('span', {}, 'prenotazioni'), h('small', {}, 'totali'))),
     h('div', { class: 'sch-list' }, rows.length ? rows.map(([id, v]) => h('div', { class: 'sch-row' }, h('span', { class: 'sch-n' }, h('b', {}, id === 'mirai' ? 'Mirai (ITIS Galileo Galilei)' : SCHN[id] || id), h('small', {}, `${v.bk} ${v.bk === 1 ? 'prenotazione' : 'prenotazioni'}`)), h('span', { class: 'sch-e' }, h('b', {}, String(v.n)), h('small', {}, v.n === 1 ? 'posto' : 'posti')))) : h('p', { class: 'mut' }, 'Ancora nessuna prenotazione.')));
 }
 function schoolsCard() {
   return h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, 'Scuole', h('button', { class: 'btn sm ghost', type: 'button', onclick: () => go('schools') }, 'Gestisci')),
-    h('div', { class: 'sch-list' }, schools.map((x) => { const st = stat(x.id); return h('button', { class: 'sch-row', type: 'button', onclick: () => { ui.school = x.id; applySchool(); renderSchoolSel(); renderAll(); } },
+    h('div', { class: 'sch-list' }, [...schools, ...(stat('esterni').n || stat('esterni').nolink ? [{ id: 'esterni', name: 'Esterni' }] : [])].map((x) => { const st = stat(x.id); return h('button', { class: 'sch-row', type: 'button', onclick: () => { ui.school = x.id; applySchool(); renderSchoolSel(); renderAll(); } },
       h('span', { class: 'sch-n' }, h('b', {}, x.name), h('small', {}, `${st.n} ${st.n === 1 ? 'persona' : 'persone'} · ${st.nolink} link`)), h('span', { class: 'sch-e' }, h('b', {}, euro(st.got)), h('small', {}, 'su ' + euro(st.exp)))); })));
 }
 function renderNoAccess() {
