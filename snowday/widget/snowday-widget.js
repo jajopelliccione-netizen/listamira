@@ -105,37 +105,56 @@ function calcola({ cfg, bookings, schools }) {
 }
 
 const eur = (n) => Math.round(n).toLocaleString('it-IT') + ' €';
-const ORO = '#f6b422', VERDE = '#34d399', ROSA = '#fb7185', DIM = '#8e86c8', MUT = '#b9b0f5';
-function testo(w, s, size, colore, bold, align) {
+const ORO = '#ffc83d', VERDE = '#3ddc97', ROSA = '#ff6b8b', DIM = '#8d86c9', MUT = '#bdb6f2', BIANCO = '#ffffff';
+const num = (size) => Font.boldRoundedSystemFont(size);
+function testo(w, s, size, colore, bold, align, rounded) {
   const x = w.addText(String(s));
-  x.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
-  x.textColor = new Color(colore || '#ffffff'); x.lineLimit = 1; x.minimumScaleFactor = 0.6;
+  x.font = rounded ? num(size) : bold ? Font.semiboldSystemFont(size) : Font.systemFont(size);
+  x.textColor = new Color(colore || BIANCO); x.lineLimit = 1; x.minimumScaleFactor = 0.6;
   if (align === 'r') x.rightAlignText(); else if (align === 'c') x.centerAlignText();
   return x;
 }
-// barra di avanzamento disegnata come immagine
+// anello di avanzamento con la percentuale al centro
+function anello(w, frac, colore, d) {
+  const S = d * 3, lw = S * 0.13, c = S / 2, r = c - lw / 2 - 2;
+  const dc = new DrawContext(); dc.size = new Size(S, S); dc.opaque = false; dc.respectScreenScale = false;
+  dc.setLineWidth(lw);
+  dc.setStrokeColor(new Color('#ffffff', 0.12)); dc.strokeEllipse(new Rect(c - r, c - r, r * 2, r * 2));
+  const f = Math.max(0, Math.min(1, frac || 0));
+  if (f > 0) {
+    const pts = [], n = Math.max(2, Math.round(120 * f));
+    for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + 2 * Math.PI * f * (i / n); pts.push(new Point(c + r * Math.cos(a), c + r * Math.sin(a))); }
+    const path = new Path(); path.addLines(pts); dc.addPath(path); dc.setStrokeColor(new Color(colore)); dc.strokePath();
+  }
+  dc.setFont(Font.boldRoundedSystemFont(S * 0.22)); dc.setTextColor(new Color(BIANCO)); dc.setTextAlignedCenter();
+  dc.drawTextInRect(Math.round(f * 100) + '%', new Rect(0, c - S * 0.14, S, S * 0.3));
+  const im = w.addImage(dc.getImage()); im.imageSize = new Size(d, d); return im;
+}
+// barra sottile
 function barra(w, frac, colore, largh, alt) {
   const dc = new DrawContext(); dc.size = new Size(largh * 3, alt * 3); dc.opaque = false; dc.respectScreenScale = false;
   const R = alt * 1.5;
-  dc.setFillColor(new Color('#ffffff', 0.12)); const bg = new Path(); bg.addRoundedRect(new Rect(0, 0, largh * 3, alt * 3), R, R); dc.addPath(bg); dc.fillPath();
+  dc.setFillColor(new Color('#ffffff', 0.1)); const bg = new Path(); bg.addRoundedRect(new Rect(0, 0, largh * 3, alt * 3), R, R); dc.addPath(bg); dc.fillPath();
   const f = Math.max(0, Math.min(1, frac || 0));
   if (f > 0) { dc.setFillColor(new Color(colore)); const fg = new Path(); fg.addRoundedRect(new Rect(0, 0, Math.max(alt * 3, largh * 3 * f), alt * 3), R, R); dc.addPath(fg); dc.fillPath(); }
   const im = w.addImage(dc.getImage()); im.imageSize = new Size(largh, alt); return im;
 }
-function tessera(w, num, etichetta, colore, largh) {
-  const c = w.addStack(); c.layoutVertically(); c.setPadding(8, 10, 8, 10); c.cornerRadius = 12; c.backgroundColor = new Color('#ffffff', 0.07); c.size = new Size(largh, 0);
-  testo(c, num, 22, colore, true); testo(c, etichetta, 10, MUT);
+// riquadro "vetro" con numero grande
+function vetro(w, valore, etichetta, colore, largh) {
+  const c = w.addStack(); c.layoutVertically(); c.setPadding(9, 11, 9, 11); c.cornerRadius = 16;
+  c.backgroundColor = new Color('#ffffff', 0.08); c.borderColor = new Color('#ffffff', 0.1); c.borderWidth = 1; c.size = new Size(largh, 0);
+  testo(c, valore, 24, colore, true, null, true); testo(c, etichetta, 10, MUT);
   return c;
 }
 function riga(w, nome, n, max, largh) {
   const r = w.addStack(); r.layoutHorizontally(); r.centerAlignContent();
-  testo(r, nome, 12, '#ffffff'); r.addSpacer(); testo(r, n, 12, ORO, true);
-  w.addSpacer(2); barra(w, max ? n / max : 0, ORO, largh, 5); w.addSpacer(6);
+  testo(r, nome, 12, BIANCO); r.addSpacer(); testo(r, n, 12, ORO, true, null, true);
+  w.addSpacer(3); barra(w, max ? n / max : 0, ORO, largh, 5); w.addSpacer(7);
 }
 
 function disegna(t, errore) {
   const w = new ListWidget();
-  const g = new LinearGradient(); g.colors = [new Color('#0a0720'), new Color('#211a63')]; g.locations = [0, 1];
+  const g = new LinearGradient(); g.colors = [new Color('#0b0826'), new Color('#1a1360'), new Color('#2b1d7a')]; g.locations = [0, 0.6, 1]; g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
   w.backgroundGradient = g; w.setPadding(16, 16, 14, 16);
   w.url = SITE + '/admin/';
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
@@ -144,67 +163,58 @@ function disegna(t, errore) {
   const pct = t.tot ? t.inc / t.tot : 0;
   const df = new DateFormatter(); df.dateFormat = 'HH:mm';
   const W = fam === 'small' ? 118 : 290;
+  const da = t.persone - t.pagati;
 
-  // intestazione
   const top = w.addStack(); top.layoutHorizontally(); top.centerAlignContent();
-  testo(top, '❄ SnowDay', 13, ORO, true); top.addSpacer(); testo(top, 'agg. ' + df.string(new Date()), 10, DIM);
-  w.addSpacer(fam === 'small' ? 2 : 6);
+  testo(top, '❄ SnowDay', 13, ORO, true); top.addSpacer(); testo(top, df.string(new Date()), 10, DIM);
+  w.addSpacer(fam === 'small' ? 4 : 8);
 
   if (fam === 'small') {
-    testo(w, t.persone, 46, '#ffffff', true);
-    testo(w, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
-    w.addSpacer(8); barra(w, pct, VERDE, 118, 7); w.addSpacer(4);
-    testo(w, `${eur(t.inc)} su ${eur(t.tot)}`, 11, VERDE, true);
+    const r = w.addStack(); r.layoutHorizontally(); r.centerAlignContent();
+    const L = r.addStack(); L.layoutVertically();
+    testo(L, t.persone, 40, BIANCO, true, null, true); testo(L, t.persone === 1 ? 'persona' : 'persone', 11, MUT);
+    r.addSpacer(); anello(r, pct, VERDE, 46);
+    w.addSpacer(8);
+    testo(w, `${t.pren} prenotazioni`, 11, MUT);
+    testo(w, `${eur(t.inc)} incassati`, 11, VERDE, true);
     return w;
   }
 
   if (fam === 'medium') {
-    const sx = w.addStack(); sx.layoutHorizontally();
-    const L = sx.addStack(); L.layoutVertically(); L.size = new Size(140, 0);
-    testo(L, t.persone, 50, '#ffffff', true); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
-    L.addSpacer(6); barra(L, pct, VERDE, 125, 7); L.addSpacer(3); testo(L, `${eur(t.inc)} su ${eur(t.tot)}`, 11, VERDE, true);
-    sx.addSpacer(14);
-    const R = sx.addStack(); R.layoutVertically();
-    testo(R, 'SCUOLE', 10, DIM, true); R.addSpacer(3);
+    const sx = w.addStack(); sx.layoutHorizontally(); sx.centerAlignContent();
+    const L = sx.addStack(); L.layoutVertically(); L.size = new Size(110, 0);
+    testo(L, t.persone, 54, BIANCO, true, null, true); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
+    sx.addSpacer(8); anello(sx, pct, VERDE, 62); sx.addSpacer(12);
+    const R = sx.addStack(); R.layoutVertically(); R.size = new Size(110, 0);
     const max = t.scuole.length ? t.scuole[0].n : 1;
-    t.scuole.slice(0, 3).forEach((s) => riga(R, s.nome, s.n, max, 125));
+    t.scuole.slice(0, 3).forEach((s) => riga(R, s.nome, s.n, max, 105));
     return w;
   }
 
   // GRANDE
-  const sx = w.addStack(); sx.layoutHorizontally(); sx.centerAlignContent();
-  const L = sx.addStack(); L.layoutVertically();
-  testo(L, t.persone, 58, '#ffffff', true); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 12, MUT);
-  sx.addSpacer();
-  const R = sx.addStack(); R.layoutVertically();
-  testo(R, `${t.pren} prenotazioni`, 12, '#ffffff', true, 'r');
-  testo(R, `${t.min} minorenni`, 12, ORO, true, 'r');
-  testo(R, t.oggi ? `+${t.oggi} oggi` : 'nessuna oggi', 12, t.oggi ? VERDE : DIM, true, 'r');
-  w.addSpacer(8);
-
-  const inc = w.addStack(); inc.layoutHorizontally(); inc.centerAlignContent();
-  testo(inc, 'Incassato', 11, MUT); inc.addSpacer(); testo(inc, `${eur(t.inc)} su ${eur(t.tot)} · ${Math.round(pct * 100)}%`, 11, VERDE, true);
-  w.addSpacer(4); barra(w, pct, VERDE, W, 8); w.addSpacer(10);
-
-  const tx = w.addStack(); tx.layoutHorizontally(); tx.spacing = 8;
-  const da = t.persone - t.pagati;
-  tessera(tx, da, 'da pagare', da ? ROSA : VERDE, (W - 8) / 2);
-  tessera(tx, t.senzaMod, 'senza modulo', t.senzaMod ? ROSA : VERDE, (W - 8) / 2);
+  const hx = w.addStack(); hx.layoutHorizontally(); hx.centerAlignContent();
+  const L = hx.addStack(); L.layoutVertically();
+  testo(L, t.persone, 62, BIANCO, true, null, true); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 12, MUT);
+  hx.addSpacer(); anello(hx, pct, VERDE, 84);
+  w.addSpacer(4);
+  testo(w, `${eur(t.inc)} incassati su ${eur(t.tot)}`, 11, VERDE, true);
   w.addSpacer(10);
 
-  testo(w, 'SCUOLE', 10, DIM, true); w.addSpacer(3);
+  const r1 = w.addStack(); r1.layoutHorizontally(); r1.spacing = 8;
+  const lw3 = (W - 16) / 3;
+  vetro(r1, t.pren, 'prenotazioni', BIANCO, lw3); vetro(r1, t.min, 'minorenni', ORO, lw3); vetro(r1, t.oggi ? '+' + t.oggi : '0', 'oggi', t.oggi ? VERDE : DIM, lw3);
+  w.addSpacer(8);
+  const r2 = w.addStack(); r2.layoutHorizontally(); r2.spacing = 8;
+  vetro(r2, da, 'da pagare', da ? ROSA : VERDE, (W - 8) / 2); vetro(r2, t.senzaMod, 'senza modulo', t.senzaMod ? ROSA : VERDE, (W - 8) / 2);
+  w.addSpacer(12);
+
   const max = t.scuole.length ? t.scuole[0].n : 1;
   t.scuole.slice(0, 3).forEach((s) => riga(w, s.nome, s.n, max, W));
-
+  w.addSpacer();
   const pk = Object.keys(t.pk).sort();
   if (pk.length) {
-    const ps = w.addStack(); ps.layoutHorizontally(); ps.spacing = 14;
-    pk.forEach((k) => { const c = ps.addStack(); c.layoutHorizontally(); c.spacing = 4; testo(c, 'Pacc. ' + k, 11, MUT); testo(c, t.pk[k], 11, '#ffffff', true); });
-  }
-  w.addSpacer();
-  if (t.ultime.length) {
-    testo(w, 'ULTIME', 10, DIM, true); w.addSpacer(2);
-    t.ultime.slice(0, 2).forEach((u) => { const r = w.addStack(); r.layoutHorizontally(); testo(r, u.nome, 11, '#ffffff'); r.addSpacer(); testo(r, u.scuola, 10, DIM); });
+    const ps = w.addStack(); ps.layoutHorizontally(); ps.spacing = 8;
+    pk.forEach((k) => { const c = ps.addStack(); c.setPadding(3, 9, 3, 9); c.cornerRadius = 10; c.backgroundColor = new Color('#ffffff', 0.1); c.layoutHorizontally(); c.spacing = 5; testo(c, k, 11, ORO, true); testo(c, t.pk[k], 11, BIANCO, true); });
   }
   return w;
 }
