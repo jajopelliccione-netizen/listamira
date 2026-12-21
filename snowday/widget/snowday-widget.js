@@ -137,77 +137,107 @@ function riga(w, nome, n, max, largh) {
 }
 function fa(iso) { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? m + ' min fa' : m < 1440 ? Math.round(m / 60) + ' h fa' : Math.round(m / 1440) + ' g fa'; }
 
+function anello(perc, dim) { // anello di avanzamento con la percentuale al centro
+  const S = dim * 3, dc = new DrawContext(); dc.size = new Size(S, S); dc.opaque = false; dc.respectScreenScale = false;
+  const cx = S / 2, cy = S / 2, lw = S * 0.13, r = S / 2 - lw / 2 - 2;
+  const arco = (da, a, col) => {
+    const p = new Path(); const n = 90;
+    for (let i = 0; i <= n; i++) { const ang = da + (a - da) * i / n; const pt = new Point(cx + r * Math.cos(ang), cy + r * Math.sin(ang)); if (i === 0) p.move(pt); else p.addLine(pt); }
+    dc.setStrokeColor(col); dc.setLineWidth(lw); dc.addPath(p); dc.strokePath();
+  };
+  arco(0, Math.PI * 2, new Color('#ffffff', 0.12));
+  const f = Math.max(0, Math.min(1, perc));
+  if (f > 0) arco(-Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f, new Color(VERDE));
+  dc.setFont(Font.boldRoundedSystemFont(S * 0.24)); dc.setTextColor(new Color(BIANCO)); dc.setTextAlignedCenter();
+  dc.drawTextInRect(Math.round(f * 100) + '%', new Rect(0, cy - S * 0.15, S, S * 0.3));
+  return dc.getImage();
+}
+function scheda(parent, w, h, raggio) { const c = parent.addStack(); c.size = new Size(w, h); c.backgroundColor = new Color('#ffffff', 0.07); c.cornerRadius = raggio || 18; return c; }
+function tessera(parent, tw, th, valore, nome, colore) {
+  const c = scheda(parent, tw, th, 16); c.layoutHorizontally(); c.centerAlignContent(); c.setPadding(0, 12, 0, 8);
+  const p = c.addStack(); p.size = new Size(4, Math.round(th * 0.52)); p.backgroundColor = new Color(colore); p.cornerRadius = 2;
+  c.addSpacer(10);
+  const v = c.addStack(); v.layoutVertically();
+  testo(v, valore, 22, BIANCO, 'num'); testo(v, nome, 11, MUT);
+  c.addSpacer();
+  return c;
+}
+function rigaScuola(parent, nome, n, max, larghezzaTot) {
+  const r = parent.addStack(); r.layoutHorizontally(); r.centerAlignContent(); r.size = new Size(larghezzaTot, 17);
+  const nm = r.addStack(); nm.size = new Size(Math.round(larghezzaTot * 0.4), 0); testo(nm, nome, 12, BIANCO);
+  r.addSpacer(6);
+  const bw = Math.round(larghezzaTot * 0.4); barra(r, [{ f: max ? n / max : 0, c: ORO }], bw, 5);
+  r.addSpacer();
+  testo(r, n, 13, n ? ORO : DIM, 'num', 'r');
+}
+
 function disegna(t, errore) {
   const w = new ListWidget();
   const g = new LinearGradient(); g.colors = [new Color('#07061a'), new Color('#100c36'), new Color('#1b1457')]; g.locations = [0, 0.55, 1]; g.startPoint = new Point(0.2, 0); g.endPoint = new Point(0.8, 1);
-  w.backgroundGradient = g; w.setPadding(18, 18, 16, 18);
+  w.backgroundGradient = g; w.setPadding(14, 14, 14, 14);
   w.url = COMANDO ? 'shortcuts://run-shortcut?name=' + encodeURIComponent(COMANDO) : SITE + '/admin/';
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   const fam = config.widgetFamily || 'large';
   if (errore) { testo(w, '❄ SnowDay', 14, ORO, 'b'); w.addSpacer(6); const e = w.addText(errore); e.font = Font.systemFont(12); e.textColor = new Color('#ffb4c0'); return w; }
-  const pct = t.tot ? t.inc / t.tot : 0, da = t.persone - t.pagati;
+  const pct = t.tot ? t.inc / t.tot : 0, da = t.persone - t.pagati, magg = t.persone - t.min;
   const df = new DateFormatter(); df.dateFormat = 'HH:mm';
-  const W = fam === 'small' ? 112 : Math.round(Device.screenSize().width * 0.87 - 36);
-
-  const top = w.addStack(); top.layoutHorizontally(); top.centerAlignContent();
-  testo(top, '❄  SnowDay', 13, ORO, 'b'); top.addSpacer(); testo(top, df.string(new Date()), 11, DIM);
-  w.addSpacer(fam === 'small' ? 4 : 10);
+  const W = fam === 'small' ? 120 : Math.round(Device.screenSize().width * 0.87 - 28);
 
   if (fam === 'small') {
+    testo(w, '❄ SnowDay', 11, ORO, 'b'); w.addSpacer(2);
     testo(w, t.persone, 46, BIANCO, 'num'); testo(w, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
-    w.addSpacer(); barra(w, [{ f: pct, c: VERDE }], W, 5); w.addSpacer(4);
+    w.addSpacer(); barra(w, [{ f: pct, c: VERDE }], W - 8, 5); w.addSpacer(4);
     testo(w, `${eur(t.inc)} incassati`, 11, VERDE, 'b');
     return w;
   }
 
+  const top = w.addStack(); top.layoutHorizontally(); top.centerAlignContent(); top.size = new Size(W, 16);
+  testo(top, '❄  SnowDay', 13, ORO, 'b'); top.addSpacer(); testo(top, df.string(new Date()), 11, DIM);
+  w.addSpacer(8);
+
+  const maxS = Math.max(1, ...t.scuole.map((s) => s.n));
+
   if (fam === 'medium') {
     const sx = w.addStack(); sx.layoutHorizontally();
-    const L = sx.addStack(); L.layoutVertically(); L.size = new Size(Math.round(W * 0.42), 0);
-    testo(L, t.persone, 56, BIANCO, 'num'); testo(L, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
-    L.addSpacer(6); testo(L, `${eur(t.inc)} su ${eur(t.tot)}`, 11, VERDE, 'b');
-    sx.addSpacer(14);
-    const R = sx.addStack(); R.layoutVertically();
-    etichetta(R, 'Scuole'); R.addSpacer(4);
-    const max = Math.max(1, ...t.scuole.map((s) => s.n));
-    t.scuole.slice(0, 3).forEach((s) => riga(R, s.nome, s.n, max, Math.round(W * 0.5)));
+    const lw = Math.round(W * 0.46);
+    const L = scheda(sx, lw, 0, 20); L.layoutVertically(); L.setPadding(10, 14, 10, 12);
+    etichetta(L, 'Prenotati'); L.addSpacer(2);
+    testo(L, t.persone, 44, BIANCO, 'num'); L.addSpacer();
+    testo(L, `${eur(t.inc)} incassati`, 11, VERDE, 'b');
+    sx.addSpacer(8);
+    const R = scheda(sx, W - lw - 8, 0, 20); R.layoutVertically(); R.setPadding(10, 12, 10, 12);
+    etichetta(R, 'Scuole'); R.addSpacer(6);
+    t.scuole.slice(0, 4).forEach((s) => { rigaScuola(R, s.nome, s.n, maxS, W - lw - 8 - 24); R.addSpacer(3); });
+    R.addSpacer();
     return w;
   }
 
-  // GRANDE (minimal, a tutta altezza)
-  testo(w, t.persone, 76, BIANCO, 'num');
-  testo(w, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 13, MUT);
-  w.addSpacer(12);
-  const inc = w.addStack(); inc.layoutHorizontally(); inc.centerAlignContent();
-  testo(inc, 'Incassato', 12, MUT); inc.addSpacer(); testo(inc, `${eur(t.inc)} / ${eur(t.tot)}`, 12, VERDE, 'b');
-  w.addSpacer(5); barra(w, [{ f: pct, c: VERDE }], W, 6);
-  w.addSpacer(16); linea(w, W); w.addSpacer(14);
+  // GRANDE: tante schede ordinate
+  const hero = scheda(w, W, 86, 22); hero.layoutHorizontally(); hero.centerAlignContent(); hero.setPadding(0, 16, 0, 14);
+  const hl = hero.addStack(); hl.layoutVertically();
+  etichetta(hl, 'Persone prenotate'); hl.addSpacer(1);
+  testo(hl, t.persone, 40, BIANCO, 'num'); hl.addSpacer(1);
+  testo(hl, `${eur(t.inc)} su ${eur(t.tot)}`, 11, VERDE, 'b');
+  hero.addSpacer();
+  const im = hero.addImage(anello(pct, 62)); im.imageSize = new Size(62, 62);
+  w.addSpacer(8);
 
+  const tw = Math.round((W - 8) / 2), th = 46;
   const g1 = w.addStack(); g1.layoutHorizontally();
-  const c1 = g1.addStack(); c1.size = new Size(Math.round(W / 2), 0); statistica(c1, t.pren, 'prenotazioni', BIANCO);
-  statistica(g1, t.min, 'minorenni', ORO);
-  w.addSpacer(12);
+  tessera(g1, tw, th, magg, 'maggiorenni', '#7aa2ff'); g1.addSpacer(8); tessera(g1, tw, th, t.min, 'minorenni', ORO);
+  w.addSpacer(8);
   const g2 = w.addStack(); g2.layoutHorizontally();
-  const c2 = g2.addStack(); c2.size = new Size(Math.round(W / 2), 0); statistica(c2, da, 'da pagare', da ? ROSA : VERDE);
-  statistica(g2, t.senzaMod, 'senza modulo', t.senzaMod ? ROSA : VERDE);
-  w.addSpacer(14); linea(w, W); w.addSpacer(12);
+  tessera(g2, tw, th, da, 'da pagare', da ? ROSA : VERDE); g2.addSpacer(8); tessera(g2, tw, th, t.senzaMod, 'senza modulo', t.senzaMod ? ROSA : VERDE);
+  w.addSpacer(8);
 
-  etichetta(w, 'Scuole'); w.addSpacer(6);
-  const max = Math.max(1, ...t.scuole.map((s) => s.n));
-  t.scuole.slice(0, 5).forEach((s) => riga(w, s.nome, s.n, max, W));
-  w.addSpacer();
-
-  const pk = Object.keys(t.pk).sort(), tp = pk.reduce((a, k) => a + t.pk[k], 0);
-  if (tp) {
-    etichetta(w, 'Pacchetti'); w.addSpacer(5);
-    barra(w, pk.map((k) => ({ f: t.pk[k] / tp, c: COL_PK[k] || MUT })), W, 7); w.addSpacer(5);
-    const lg = w.addStack(); lg.layoutHorizontally(); lg.spacing = 14;
-    pk.forEach((k) => { const c = lg.addStack(); c.layoutHorizontally(); c.spacing = 4; testo(c, k, 11, COL_PK[k] || MUT, 'num'); testo(c, t.pk[k], 11, BIANCO, 'b'); });
-    w.addSpacer(12);
-  }
-  if (t.ultime.length) {
-    etichetta(w, 'Ultime'); w.addSpacer(4);
-    t.ultime.slice(0, 3).forEach((u) => { const r = w.addStack(); r.layoutHorizontally(); testo(r, u.nome, 12, BIANCO); r.addSpacer(); testo(r, u.quando ? fa(u.quando) : u.scuola, 11, DIM); w.addSpacer(2); });
-  }
+  const sc = scheda(w, W, 0, 20); sc.layoutVertically(); sc.setPadding(10, 14, 10, 14);
+  const ht = sc.addStack(); ht.layoutHorizontally(); ht.centerAlignContent(); ht.size = new Size(W - 28, 14);
+  etichetta(ht, 'Scuole'); ht.addSpacer();
+  const pk = Object.keys(t.pk).sort();
+  pk.forEach((k, i) => { if (i) ht.addSpacer(8); testo(ht, k, 10, COL_PK[k] || MUT, 'num'); ht.addSpacer(3); testo(ht, t.pk[k], 10, BIANCO, 'b'); });
+  sc.addSpacer(5);
+  t.scuole.slice(0, 4).forEach((s) => { rigaScuola(sc, s.nome, s.n, maxS, W - 28); sc.addSpacer(2); });
+  sc.addSpacer();
   return w;
 }
 
