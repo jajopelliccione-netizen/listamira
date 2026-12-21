@@ -659,7 +659,7 @@ function renderTools() {
         trow('Telefoni senza modulo', `${targets.senzamodulo.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(targets.senzamodulo), 'Telefoni copiati') }, 'Copia')),
         trow('Elenco completo in Excel', 'Nome, nascita, telefono, pacchetto, scuola, soldi e modulo', h('button', { class: 'btn pri', onclick: exportAll }, ic('down'), 'Scarica')),
         trow('Tutti gli elenchi in un file', 'Anagrafica, pullman, pacchetti, minorenni, noleggio', h('button', { class: 'btn', onclick: exportTutto }, ic('down'), 'Scarica')),
-        trow('Widget per la Home', 'Dati live sul telefono', h('a', { class: 'btn', href: '../widget/', target: '_blank', rel: 'noopener' }, 'Apri')),
+        ...(MODE === 'master' && !SINGLE ? [trow('Widget per la Home', 'Dati live sul telefono', h('a', { class: 'btn', href: '../widget/', target: '_blank', rel: 'noopener' }, 'Apri'))] : []),
         trow('Elenchi da stampare', 'Pullman, pacchetti, minorenni, noleggio', h('button', { class: 'btn', onclick: () => go('lists') }, 'Apri')))),
     h('details', { class: 'card fold' }, h('summary', {}, 'Altre impostazioni'),
       h('div', { class: 'frm' }, h('label', {}, 'Posti totali disponibili (solo per te, salvato su questo telefono)'), h('div', { class: 'inline' }, capIn, h('button', { class: 'btn pri', type: 'button', onclick: () => { LS(capKey(), String(Math.max(0, Number(capIn.value) || 0))); flash('Salvato', true, 1500); renderTools(); } }, 'Salva'))),
