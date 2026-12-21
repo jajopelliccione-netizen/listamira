@@ -381,3 +381,12 @@ details.card.fold .frm{margin-top:8px}
 details.fold[open]>summary{margin-bottom:8px}
 .sch-card .btn{min-height:44px}
 @media(max-width:520px){.top{gap:10px}}
+
+/* Liste: tasti in ordine (3 + 2) e pillole compatte */
+.segtop{grid-template-columns:repeat(6,1fr)}
+.segtop .fc{grid-column:span 2;padding:0 4px;font-size:14px;min-height:44px}
+.segtop .fc:nth-child(n+4){grid-column:span 3}
+.mlist .row .rr .pills{flex-direction:column;gap:5px;align-items:stretch}
+.mlist .row .rr .pill{min-height:26px;min-width:84px;padding:0 10px;font-size:12px;border-radius:8px}
+/* iPhone: il font Inter sta troppo in alto nei tasti, lo abbasso di poco */
+.btn,.fc,.pill,.lk,.seg button{padding-top:3px!important}
