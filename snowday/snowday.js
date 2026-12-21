@@ -20,7 +20,7 @@
   } else if (token) why = 'invalid';
   /* scuola: dal link, oppure dall'indirizzo (es. snowday.astraevents.net/gullaci) */
   const seg = ev.pathLinks ? (location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase() : '';
-  const slugOk = /^[a-z0-9-]{2,40}$/.test(seg) && !['admin', 'scuola', 'snowday', 'index'].includes(seg);
+  const slugOk = /^[a-z0-9-]{2,40}$/.test(seg) && !['admin', 'scuola', 'snowday', 'index', 'widget'].includes(seg);
   let schoolId = (link && link.school) || (slugOk ? seg : 'mirai');
   let school = null;
   if (schoolId !== 'mirai') {

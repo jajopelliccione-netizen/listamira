@@ -434,7 +434,7 @@ function renderSchools() {
   const copy = async (txt, ok) => { try { await copyText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
   const create = async () => {
     const name = nm.value.trim(); if (name.length < 3) return flash('Scrivi il nome della scuola.');
-    let id = slug((pgc.i.checked && ad.value.trim()) || name) || 'scuola'; if (['all', 'admin', 'scuola', 'snowday', 'index'].includes(id)) id += '-s';
+    let id = slug((pgc.i.checked && ad.value.trim()) || name) || 'scuola'; if (['all', 'admin', 'scuola', 'snowday', 'index', 'widget'].includes(id)) id += '-s';
     if (schools.some((x) => x.id === id || x.slug === id)) return flash('L’indirizzo “' + id + '” è già usato da un’altra scuola: scegline uno diverso.');
     const doc = { name, ...(pgc.i.checked ? { page: true } : {}), ...phDoc(ph.value) };
     try {
@@ -562,6 +562,7 @@ function renderTools() {
         trow('Telefoni di chi non ha pagato', `${targets.dapagare.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(targets.dapagare), 'Telefoni copiati') }, 'Copia')),
         trow('Telefoni senza modulo', `${targets.senzamodulo.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(targets.senzamodulo), 'Telefoni copiati') }, 'Copia')),
         trow('Scarica tutto in Excel', 'Una riga per persona', h('button', { class: 'btn', onclick: exportAll }, ic('down'), 'Scarica')),
+        trow('Widget per la Home', 'Dati live sul telefono', h('a', { class: 'btn', href: '../widget/', target: '_blank', rel: 'noopener' }, 'Apri')),
         trow('Elenchi da stampare', 'Pullman, pacchetti, minorenni, noleggio', h('button', { class: 'btn', onclick: () => go('lists') }, 'Apri')))),
     h('details', { class: 'card fold' }, h('summary', {}, 'Altre impostazioni'),
       h('div', { class: 'frm' }, h('label', {}, 'Posti totali disponibili (solo per te, salvato su questo telefono)'), h('div', { class: 'inline' }, capIn, h('button', { class: 'btn pri', type: 'button', onclick: () => { LS(capKey(), String(Math.max(0, Number(capIn.value) || 0))); flash('Salvato', true, 1500); renderTools(); } }, 'Salva'))),
