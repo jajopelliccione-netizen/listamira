@@ -14,7 +14,7 @@ main{max-width:520px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}p.s{color:va
 ol{list-style:none;counter-reset:n;padding:0;margin:0;display:grid;gap:12px}
 li{counter-increment:n;background:var(--card);border-radius:16px;padding:16px 16px 16px 58px;position:relative}
 li::before{content:counter(n);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#241257;font-weight:800;display:grid;place-items:center}
-li b{display:block;margin-bottom:2px}li span{color:var(--mut);font-size:14px}
+li b{display:block;margin-bottom:2px}li span{color:var(--mut);font-size:14px}code{background:#ffffff1a;border-radius:6px;padding:1px 6px;font-size:13px}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:12px;border:0;border-radius:14px;background:var(--gold);color:#241257;font:800 17px system-ui;text-decoration:none}
 .btn.l{background:transparent;border:2px solid var(--gold);color:var(--tx)}
 </style>
@@ -27,6 +27,7 @@ li b{display:block;margin-bottom:2px}li span{color:var(--mut);font-size:14px}
 <li><b>Copia lo script</b><span>Poi apri Scriptable, tocca + e incolla.</span><button class="btn" id="cp" type="button">Copia script</button></li>
 <li><b>Prima apertura</b><span>Tocca ▶ e inserisci email e password del pannello. Restano solo sul tuo telefono.</span></li>
 <li><b>Aggiungi il widget</b><span>Tieni premuta la Home → + → Scriptable → scegli la misura → tocca il widget → “Script”: SnowDay.</span></li>
+<li><b>Aprire l’app dal widget (facoltativo)</b><span>Nell’app Comandi crea un comando “Apri app” con la web app SnowDay e chiamalo SnowDay. Poi in cima allo script scrivi <code>const COMANDO = 'SnowDay';</code>. Senza, il widget apre il pannello nel browser.</span></li>
 </ol>
 <pre id="out" hidden style="white-space:pre-wrap;word-break:break-all;font-size:11px"></pre>
 </main>
