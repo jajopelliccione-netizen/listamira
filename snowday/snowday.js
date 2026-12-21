@@ -136,7 +136,7 @@
           field(i, 'telefono', 'Numero di telefono', 'tel', '333 1234567', i === 0 ? 'tel' : 'off'),
           h('div', { class: 'f' + (errs[i + 'nascita'] ? ' bad' : '') },
             h('label', { for: `p${i}nascita` }, 'Data di nascita'),
-            h('input', { id: `p${i}nascita`, type: 'date', value: p.nascita, min: '1930-01-01', max: ev.date, 'data-i': i, 'data-k': 'nascita', autocomplete: i === 0 ? 'bday' : 'off', 'aria-invalid': errs[i + 'nascita'] ? 'true' : 'false' }),
+            h('input', { id: `p${i}nascita`, type: 'date', value: p.nascita, min: '1930-01-01', max: (() => { const d = new Date(ev.date + 'T12:00:00'); d.setFullYear(d.getFullYear() - (ev.minAge || 14)); return d.toISOString().slice(0, 10); })(), 'data-i': i, 'data-k': 'nascita', autocomplete: i === 0 ? 'bday' : 'off', 'aria-invalid': errs[i + 'nascita'] ? 'true' : 'false' }),
             h('div', { class: 'e' }, errs[i + 'nascita'] || ''),
             h('div', { class: 'agebadge' + (p.fascia ? ' ok' : ''), id: 'ab' + i }, ageNote(p.nascita))),
           h('div', { class: 'f full' + (e ? ' bad' : '') },
