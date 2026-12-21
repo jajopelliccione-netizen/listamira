@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>SnowDay · Widget</title>
+<link rel="icon" href="../img/favicon-snow.png">
+<style>
+:root{--bg:#0a0720;--card:#15103a;--tx:#fff;--mut:#b9b0f5;--gold:#f6b422}
+@media(prefers-color-scheme:light){:root{--bg:#f4f1ff;--card:#fff;--tx:#1b1450;--mut:#5b4fa0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 16px 40px}
+main{max-width:520px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 20px}
+ol{list-style:none;counter-reset:n;padding:0;margin:0;display:grid;gap:12px}
+li{counter-increment:n;background:var(--card);border-radius:16px;padding:16px 16px 16px 58px;position:relative}
+li::before{content:counter(n);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#241257;font-weight:800;display:grid;place-items:center}
+li b{display:block;margin-bottom:2px}li span{color:var(--mut);font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:12px;border:0;border-radius:14px;background:var(--gold);color:#241257;font:800 17px system-ui;text-decoration:none}
+.btn.l{background:transparent;border:2px solid var(--gold);color:var(--tx)}
+</style>
+</head>
+<body><main>
+<h1>❄ Widget SnowDay</h1>
+<p class="s">Sulla Home del telefono: persone prenotate, incassi e scuole, sempre aggiornati.</p>
+<ol>
+<li><b>Installa Scriptable</b><span>App gratuita dell’App Store (iPhone).</span><a class="btn l" href="https://apps.apple.com/it/app/scriptable/id1405459188">Apri App Store</a></li>
+<li><b>Copia lo script</b><span>Poi apri Scriptable, tocca + e incolla.</span><button class="btn" id="cp" type="button">Copia script</button></li>
+<li><b>Prima apertura</b><span>Tocca ▶ e inserisci email e password del pannello. Restano solo sul tuo telefono.</span></li>
+<li><b>Aggiungi il widget</b><span>Tieni premuta la Home → + → Scriptable → scegli la misura → tocca il widget → “Script”: SnowDay.</span></li>
+</ol>
+<pre id="out" hidden style="white-space:pre-wrap;word-break:break-all;font-size:11px"></pre>
+</main>
+<script>
+const cp=document.getElementById('cp'),out=document.getElementById('out');
+cp.addEventListener('click',async()=>{
+  try{
+    const t=(await (await fetch('snowday-widget.js?'+Date.now())).text()).replace('__SITE__',location.origin);
+    try{await navigator.clipboard.writeText(t);cp.textContent='Copiato ✓'}
+    catch(e){out.textContent=t;out.hidden=false;const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r);cp.textContent='Tocca il testo e copia'}
+  }catch(e){cp.textContent='Errore: riprova'}
+});
+</script>
+</body></html>
