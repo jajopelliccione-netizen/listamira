@@ -216,6 +216,10 @@ function renderHome() {
   const minors = pp.filter((p) => p.fascia === 'minorenne').length;
   const unpaid = pp.filter((p) => !p.pagato), nodoc = pp.filter((p) => !p.modulo);
   const todayN = bookings.filter((b) => new Date(b.createTime).toDateString() === new Date().toDateString()).reduce((s, b) => s + b.people.length, 0);
+  const byPk = {}; pp.forEach((p) => (byPk[p.pacchetto] = (byPk[p.pacchetto] || 0) + 1));
+  const days = [...Array(14)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (13 - i)); return d; });
+  const perDay = days.map((d) => bookings.filter((b) => new Date(b.createTime).toDateString() === d.toDateString()).reduce((s, b) => s + b.people.length, 0));
+  const mx = Math.max(1, ...perDay);
   const act = (icon, label, sub, fn, pri) => h('button', { class: 'act' + (pri ? ' pri' : ''), type: 'button', onclick: fn }, h('span', { class: 'ai' }, ic(icon)), h('b', {}, label), h('small', {}, sub));
   const todo = [
     [unpaid.length, 'Da pagare', unpaid.length === 1 ? '1 persona · ' : unpaid.length + ' persone · ', euro(unpaid.reduce((s, p) => s + price(p), 0)) + ' da incassare', 'euro', 'ic-warn', 'dapagare'],
@@ -236,6 +240,13 @@ function renderHome() {
     h('div', { class: 'card' }, h('h2', {}, 'Soldi incassati', h('span', {}, pct + '%')),
       h('div', { class: 'moneyl' }, h('b', {}, euro(got)), h('span', {}, 'su ' + euro(exp))),
       h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${pct}%` }))),
+    h('div', { class: 'grid g2d' },
+      h('div', { class: 'card' }, h('h2', {}, 'Pacchetti'),
+        h('div', { class: 'stack' }, Object.keys(PK).map((k) => h('i', { class: 'c-' + k.toLowerCase(), style: `flex:${byPk[k] || 0.001}` }))),
+        h('div', { class: 'leg' }, Object.values(PK).map((p) => h('div', {}, h('span', { class: 'sq c-' + p.id.toLowerCase() }), `${p.id} · ${p.name}`, h('b', {}, String(byPk[p.id] || 0)), h('small', {}, euro((byPk[p.id] || 0) * p.price)))))),
+      h('div', { class: 'card' }, h('h2', {}, 'Andamento', h('span', {}, 'persone al giorno · 14 gg')),
+        h('div', { class: 'spark' }, perDay.map((n, i) => h('i', { class: n ? 'on' : '', style: `height:${Math.max(4, (n / mx) * 100)}%`, title: `${dShort(days[i])}: ${n}` }))),
+        h('div', { class: 'sparkl' }, h('span', {}, dShort(days[0])), h('span', {}, 'oggi')))),
     SINGLE ? totalsCard() : null,
     MODE === 'master' && !SINGLE && ui.school === 'all' ? schoolsCard() : null,
     h('div', { class: 'card' }, h('h2', {}, 'Ultime prenotazioni', h('button', { class: 'btn sm ghost', onclick: () => go('book', { filter: 'tutte', q: '' }) }, 'Vedi tutte')),
