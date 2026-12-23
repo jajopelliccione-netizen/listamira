@@ -259,11 +259,13 @@ const matchQ = (p) => !ui.q || ui.q.toLowerCase().split(/\s+/).every((w) => `${p
 function ageTag(p) { return p.fascia === 'minorenne' ? h('span', { class: 'age min' }, 'Minorenne') : h('span', { class: 'age mag' }, 'Maggiorenne'); }
 function rowOf(p, pos) {
   const b = p.b, g = b.people.length;
+  /* nel pannello Astra, con "Tutte le scuole": il nome della scuola al posto del codice e un colore diverso per ogni scuola */
+  const sc = MODE === 'master' && !SINGLE && ui.school === 'all' ? (() => { const id = schoolOf(b); let hue = id === 'esterni' ? 28 : 0; if (id !== 'esterni') for (const c of id) hue = (hue * 31 + c.charCodeAt(0)) % 360; return { name: id === 'esterni' ? 'Esterni' : schoolName(id), hue }; })() : null;
   let hue = 0; for (const c of b.ref) hue = (hue * 31 + c.charCodeAt(0)) % 360;
   const chip = (on, label, key) => h('button', { class: 'pill' + (on ? ' on' : ''), type: 'button', 'aria-label': label, onclick: (e) => { e.stopPropagation(); setPerson(b, p.idx, { [key]: !p[key] }); } }, label);
   return h('div', { class: 'row' + (isDone(p) ? ' ok' : '') + (pos ? ' g g-' + pos : ''), style: pos ? `--gc:hsl(${hue} 85% 65%)` : null, role: 'button', tabindex: 0, onclick: () => openSheet(b.id, p.idx), onkeydown: (e) => { if (e.key === 'Enter') openSheet(b.id, p.idx); } },
-    h('span', { class: 'av' }, initials(p)),
-    h('span', { class: 'rm' }, h('b', {}, fullName(p)), h('small', {}, ageTag(p), h('span', { style: 'white-space:nowrap' }, g > 1 ? `${b.ref} · gruppo di ${g}` : `${b.ref} · ${dShort(b.createTime)}`))),
+    h('span', { class: 'av', style: sc ? `background:hsl(${sc.hue} 55% 26%);color:hsl(${sc.hue} 90% 84%)` : null }, initials(p)),
+    h('span', { class: 'rm' }, h('b', {}, fullName(p)), h('small', {}, ageTag(p), h('span', { style: 'white-space:nowrap' }, sc ? (g > 1 ? sc.name : `${sc.name} · ${dShort(b.createTime)}`) : g > 1 ? `${b.ref} · gruppo di ${g}` : `${b.ref} · ${dShort(b.createTime)}`))),
     h('span', { class: 'rr' }, h('b', {}, euro(price(p))), h('span', { class: 'pills' }, chip(p.pagato, '€', 'pagato'), chip(p.modulo, 'Modulo', 'modulo'))));
 }
 function bookList() {
