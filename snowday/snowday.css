@@ -344,3 +344,15 @@ a,button,label,input,select,textarea{touch-action:manipulation}
 /* nome della scuola sul nastro del titolo */
 .title{position:relative}
 .ribbon-t{position:absolute;left:50%;top:81%;transform:translate(-50%,-50%) rotate(.8deg);width:56%;text-align:center;white-space:nowrap;font:800 3rem var(--body);letter-spacing:.01em;color:#14115a;line-height:1;pointer-events:none}
+
+/* sito più ordinato: meno scritte, blocchi uguali */
+.tl-note{color:var(--lav);font-size:.85rem;margin:14px 0 0 2px}
+.facts{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:20px 0 0}
+.facts li{background:#fff;border-radius:999px;padding:9px 16px;font-size:.92rem;color:var(--violet);box-shadow:0 3px 10px rgba(42,18,105,.08)}
+details.docs-box{margin-top:18px;background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(42,18,105,.07);padding:0 16px}
+details.docs-box summary{cursor:pointer;list-style:none;font:700 1rem var(--body);color:var(--violet);padding:15px 0;display:flex;justify-content:space-between;align-items:center}
+details.docs-box summary::-webkit-details-marker{display:none}
+details.docs-box summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--gold)}
+details.docs-box[open] summary::after{content:"–"}
+details.docs-box[open]{padding-bottom:14px}
+.steps+.facts{margin-bottom:6px}

@@ -194,7 +194,7 @@
   const needed = () => cats().flatMap((c) => ev.documents[c].read.map((d) => ({ ...d, cat: c, key: `${c}-${d.id}` })));
   function renderDocs() {
     const box = $('#docs-list'), list = needed();
-    if (!list.length) { box.replaceChildren(h('p', { class: 'small' }, 'Scegli maggiorenne o minorenne per ogni partecipante: qui compariranno i documenti da leggere.')); return; }
+    if (!list.length) { box.replaceChildren(h('p', { class: 'small' }, 'Inserisci la data di nascita: qui compaiono i documenti da leggere.')); return; }
     box.replaceChildren(...cats().map((c) => h('div', { class: 'dgrp' },
       h('h4', {}, ev.documents[c].label),
       ev.documents[c].read.map((d) => { const key = `${c}-${d.id}`, ok = readDocs.has(key);
@@ -323,7 +323,7 @@
   const mb = $('#modbar');
   if (mb && ev.documents) mb.replaceChildren(
     h('div', { class: 'wrap mb-in' },
-      h('div', { class: 'mb-t' }, h('b', {}, 'Hai già prenotato?'), h('span', {}, 'Scarica il tuo modulo OBBLIGATORIO, stampalo e firmalo.')),
+      h('div', { class: 'mb-t' }, h('b', {}, 'Hai già prenotato?'), h('span', {}, 'Scarica il modulo, stampalo e firmalo.')),
       h('div', { class: 'mb-b' }, ['maggiorenne', 'minorenne'].filter((f) => ev.documents[f]).map((f) => h('a', { class: 'btn', href: ev.documents[f].sign.pdf, target: '_blank', rel: 'noopener', download: '' }, f === 'minorenne' ? 'Modulo minorenni' : 'Modulo maggiorenni')))));
 
   function showDone(doc) {

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap">
   <style>html.boot body{opacity:0}body{transition:opacity .35s ease}</style>
   <script>document.documentElement.classList.add('boot');setTimeout(function(){document.documentElement.classList.remove('boot')},6000)</script>
-  <link rel="stylesheet" href="snowday.css?v=20261223b">
+  <link rel="stylesheet" href="snowday.css?v=20261223c">
 </head>
 <body>
   <a class="skip" href="#prenota">Vai alla prenotazione</a>
@@ -24,7 +24,6 @@
       <img class="lg-astra" src="img/astra.png" width="285" height="190" alt="Astra">
       <img class="lg-mirai" id="lg-mirai" src="img/mirai.png" width="192" height="192" alt="Lista Mirai · Galileo Galilei">
     </div>
-    <p class="pres">Presentano</p>
     <h1 class="title"><img src="img/title.webp" width="1400" height="617" alt="Snow Day"><span class="ribbon-t" id="school-name">ITIS GALILEO GALILEI</span></h1>
     <div class="hero-body wrap">
       <p class="kicker">La tua scuola sulla neve</p>
@@ -35,10 +34,8 @@
       </div>
       <div class="cta-row">
         <a class="btn btn-gold" href="#prenota">Prenota il tuo posto</a>
-        <a class="btn btn-ghost" href="#pacchetti">Vedi i pacchetti</a>
       </div>
     </div>
-    <a class="scrollhint" href="#cose" aria-label="Scorri per più info"><span>Scorri per più info</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
   </header>
 
   <main>
@@ -48,18 +45,19 @@
         <div>
           <h2 class="h">Cos’è</h2>
           <p class="big">Una giornata intera sulla neve con la tua scuola.</p>
-          <p>Si parte insieme in pullman la mattina e si arriva sugli impianti di Ovindoli. Con la cabinovia si sale fino alla baita. Chi vuole scia o va in snowboard, chi preferisce si gode il panorama. Poi tutti in baita: musica, DJ set e atmosfera da discoteca sulla neve, l’après-ski.</p>
-          <p class="zero"><b>Zero code.</b> Biglietti, skipass e noleggi ti vengono consegnati appena sceso dal pullman, senza fare la fila in biglietteria.</p>
+          <p>Si parte insieme in pullman e, con la cabinovia, si sale fino alla baita. Scii, fai snowboard o ti godi il panorama. Poi musica e DJ set in baita.</p>
+          <p class="zero"><b>Zero code.</b> Biglietti, skipass e noleggi ti aspettano appena sceso dal pullman.</p>
         </div>
         <div>
           <h2 class="h">Programma</h2>
           <ol class="tl">
-            <li><time>7:00</time><span>Partenza vicino alla scuola <small>(circa)</small><em>Il viaggio dura circa 2 ore e mezza</em></span></li>
-            <li><time>10:30</time><span>Arrivo agli impianti di Ovindoli <small>(circa)</small><em>Con la cabinovia si sale fino alla baita</em></span></li>
-            <li><time>14:00</time><span>DJ set in baita<em>Musica e après-ski sulla neve</em></span></li>
-            <li><time>17:00</time><span>Partenza da Ovindoli <small>(circa)</small><em>Gli impianti chiudono alle 16:30</em></span></li>
-            <li><time>19:00</time><span>Ritorno al punto di partenza <small>(circa)</small></span></li>
+            <li><time>7:00</time><span>Partenza vicino alla scuola</span></li>
+            <li><time>10:30</time><span>Arrivo a Ovindoli</span></li>
+            <li><time>14:00</time><span>DJ set in baita</span></li>
+            <li><time>17:00</time><span>Partenza da Ovindoli</span></li>
+            <li><time>19:00</time><span>Ritorno al punto di partenza</span></li>
           </ol>
+          <p class="tl-note">Orari indicativi · il viaggio dura circa 2 ore e mezza</p>
         </div>
       </div>
     </section>
@@ -68,8 +66,7 @@
       <div class="wrap">
         <h2 class="h center">Scegli il tuo pacchetto</h2>
         <div class="pk-grid" id="pk-grid" aria-live="polite"></div>
-        <p class="hscroll-hint">Scorri di lato per vedere tutti i pacchetti →</p>
-        <p class="note-center">Pasti e lezioni di sci non sono inclusi.</p>
+        <p class="note-center">Pasti e lezioni di sci non inclusi · pagamento in contanti</p>
       </div>
     </section>
 
@@ -78,7 +75,6 @@
     <section class="snow" id="prenota">
       <div class="wrap narrow">
         <h2 class="h dark center">Prenota</h2>
-        <p class="lead-dark center">Da solo o in gruppo: compila i dati di ogni partecipante e scegli il suo pacchetto.</p>
 
         <div id="closed" class="alert warn" hidden></div>
 
@@ -96,8 +92,8 @@
         <form id="form" novalidate autocomplete="on">
           <div class="linkinfo" id="linkinfo" hidden></div>
           <div class="mode" role="radiogroup" aria-label="Per chi prenoti">
-            <button type="button" role="radio" class="mode-btn" data-mode="solo" aria-checked="true"><b>Solo per me</b><span>1 persona</span></button>
-            <button type="button" role="radio" class="mode-btn" data-mode="gruppo" aria-checked="false"><b>Per più persone</b><span>amici, classe, gruppo</span></button>
+            <button type="button" role="radio" class="mode-btn" data-mode="solo" aria-checked="true"><b>Solo per me</b></button>
+            <button type="button" role="radio" class="mode-btn" data-mode="gruppo" aria-checked="false"><b>Per più persone</b></button>
           </div>
 
           <div id="people"></div>
@@ -110,7 +106,7 @@
 
           <section class="docs" id="docs" aria-labelledby="docs-h">
             <h3 id="docs-h">Documenti da leggere <span class="req">obbligatorio</span></h3>
-            <p class="small">Prima di inviare devi leggere, fino in fondo, i documenti qui sotto. Sono quelli che poi firmi nel modulo di adesione.</p>
+            <p class="small">Leggi fino in fondo i documenti qui sotto, prima di inviare.</p>
             <div id="docs-list"></div>
           </section>
 
@@ -136,23 +132,21 @@
 
     <section class="snow snow-2" id="info">
       <div class="wrap narrow">
-        <h2 class="h dark center">Da sapere</h2>
-        <ul class="know">
-          <li>Pasti e lezioni di sci non sono inclusi.</li>
-          <li>Età minima: <b data-ev="minAge">14</b> anni.</li>
-          <li>Si paga tutto al momento dell’iscrizione, in contanti (con ricevuta, se la vuoi).</li>
-          <li>Soldi e modulo di adesione firmato vanno consegnati entro il <b data-ev="deadline">14 gennaio</b>, fino a esaurimento dei posti.</li>
-        </ul>
-        <div class="docs-box" id="docs-box">
-          <h3 class="mini" style="margin-top:6px">Documenti</h3>
-          <div id="docs-static"></div>
-        </div>
-        <h3 class="mini">Come funziona</h3>
+        <h2 class="h dark center">Come funziona</h2>
         <ol class="steps">
-          <li><b>Prenoti qui</b>, leggi i documenti e ricevi il tuo codice.</li>
-          <li><b>Stampi e firmi</b> il modulo di adesione (per i minorenni firmano i genitori).</li>
-          <li><b>Consegni soldi e modulo firmato</b> al rappresentante di istituto della tua scuola, entro il <span data-ev="deadline">14 gennaio</span>.</li>
+          <li><b>Prenota qui</b> e leggi i documenti.</li>
+          <li><b>Stampa e firma</b> il modulo di adesione (per i minorenni firmano i genitori).</li>
+          <li><b>Consegna soldi e modulo</b> al rappresentante di istituto entro il <b data-ev="deadline">14 gennaio</b>.</li>
         </ol>
+        <ul class="facts">
+          <li>Età minima <b><span data-ev="minAge">14</span> anni</b></li>
+          <li>Si paga in <b>contanti</b></li>
+          <li>Fino a <b>esaurimento posti</b></li>
+        </ul>
+        <details class="docs-box" id="docs-box">
+          <summary>Documenti e moduli</summary>
+          <div id="docs-static"></div>
+        </details>
         <p class="venue"><span class="venue-d" id="venue-d">29 GENNAIO</span><span class="venue-p">OVINDOLI</span><span class="venue-s">ABRUZZO</span></p>
       </div>
     </section>
@@ -182,7 +176,7 @@
 
   <div class="sticky-cta" id="sticky" hidden><a class="btn btn-gold" href="#prenota">Prenota il tuo posto</a></div>
 
-  <script src="sd-core.js?v=20261223b"></script>
-  <script src="snowday.js?v=20261223b"></script>
+  <script src="sd-core.js?v=20261223c"></script>
+  <script src="snowday.js?v=20261223c"></script>
 </body>
 </html>
