@@ -385,15 +385,14 @@ function renderLinks() {
     const used = usedBy(l.id), full = l.used >= l.max, pct = Math.min(100, (l.used / l.max) * 100), url = linkUrl(l);
     const nb = bookings.filter((b) => b.link === l.id).length;
     return h('div', { class: 'card lk-card' + (l.active ? '' : ' off') },
-      h('div', { class: 'lk-h' }, h('div', {}, h('b', {}, l.label || 'Link senza nome'), h('small', {}, `${MODE === 'master' && ui.school === 'all' ? schoolName(schoolOf(l)) + ' · ' : ''}${nb} ${nb === 1 ? 'prenotazione' : 'prenotazioni'}`)),
+      h('div', { class: 'lk-h' }, h('div', {}, h('b', {}, l.label || 'Link senza nome'), MODE === 'master' && ui.school === 'all' ? h('small', {}, schoolName(schoolOf(l))) : null),
         h('span', { class: 'pill ' + (!l.active ? '' : full ? '' : 'on') }, !l.active ? 'Disattivato' : full ? 'Esaurito' : 'Attivo')),
-      h('div', { class: 'lk-n' }, h('b', {}, `${l.used} / ${l.max}`), h('span', {}, 'persone prenotate')),
+      h('div', { class: 'lk-n' }, h('b', {}, `${l.used} / ${l.max}`), h('span', {}, 'persone')),
       h('div', { class: 'bar', style: 'background:var(--s3)' }, h('i', { style: `width:${pct}%;background:${full ? 'var(--warn)' : ''}` })),
       used !== l.used ? h('small', { class: 'mut' }, `Conteggio da ricalcolare (${used}): apri “Modifica o elimina”.`) : null,
       h('div', { class: 'lk-act' },
         h('button', { class: 'btn pri', type: 'button', onclick: () => copy(url) }, 'Copia link'),
         h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent('Prenota il tuo posto per il Snow Day: ' + url) }, ic('chat'), 'Invia su WhatsApp')),
-      h('div', { class: 'lk-link' }, url.replace(/^https?:\/\//, '')),
       h('details', { class: 'more' }, h('summary', {}, 'Modifica o elimina'),
         h('div', { class: 'lk-ctl' },
           h('div', { class: 'step' }, h('span', { class: 'mut' }, 'Posti massimi'), h('button', { class: 'btn', type: 'button', 'aria-label': 'Meno', onclick: () => setMax(l, l.max - 1) }, '−'), h('b', {}, String(l.max)), h('button', { class: 'btn', type: 'button', 'aria-label': 'Più', onclick: () => setMax(l, l.max + 1) }, '+')),
@@ -405,7 +404,7 @@ function renderLinks() {
   $('#v-links').replaceChildren(...[
     linksErr ? h('div', { class: 'msg err' }, 'Non riesco a leggere i link: ' + linksErr) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Nuovo link di prenotazione'),
-      h('div', { class: 'frm' }, schSel ? h('label', {}, 'Scuola') : null, schSel, h('label', {}, 'Nome del link'), lab, h('label', {}, 'Quante persone?'), max, h('button', { class: 'btn pri block', type: 'button', onclick: create }, 'Crea link'))),
+      h('div', { class: 'frm' }, schSel, lab, h('label', {}, 'Quante persone?'), max, h('button', { class: 'btn pri block', type: 'button', onclick: create }, 'Crea link'))),
     ...(links.length ? links.map(card) : [h('div', { class: 'card empty' }, linksErr ? '' : 'Nessun link ancora. Crea il primo qui sopra.')])].filter(Boolean));
 }
 
@@ -655,7 +654,7 @@ function renderTools() {
   const copy = async (txt, ok) => { try { await copyText(txt); flash(ok, true, 1500); } catch { flash('Non riesco a copiare su questo dispositivo.'); } };
   const phones = (arr) => arr.map((p) => `${fullName(p)}: ${p.telefono}`).join('\n');
   const capIn = h('input', { type: 'number', min: 0, inputmode: 'numeric', placeholder: 'es. 60', value: LS(capKey()) || '', 'aria-label': 'Posti totali' });
-  const trow = (t, sub, btn) => h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, t), h('small', {}, sub)), btn);
+  const trow = (t, sub, btn) => h('div', { class: 'trow' }, h('div', { class: 't' }, h('b', {}, t), sub ? h('small', {}, sub) : null), btn);
   const exportAll = () => xlsx([fogli().anagrafica], 'snowday-anagrafica.xlsx');
   const exportTutto = () => { const f = fogli(); xlsx([f.anagrafica, f.pullman, f.pacchetti, f.minorenni, f.noleggio], 'snowday-tutti-gli-elenchi.xlsx'); };
   $('#v-tools').replaceChildren(
@@ -665,22 +664,19 @@ function renderTools() {
       h('details', { class: 'more' }, h('summary', {}, 'Cambia il testo del messaggio'),
         h('div', { class: 'frm' }, h('label', {}, 'Puoi usare {nome} {codice} {totale} {cosa} {data} {scadenza}'), tx,
           h('div', { class: 'row2' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { LS('wa-msg', tx.value); flash('Testo salvato', true, 1500); renderTools(); } }, 'Salva testo'), h('button', { class: 'btn', type: 'button', onclick: () => { LS('wa-msg', DEFAULT_MSG); renderTools(); } }, 'Ripristina'))))),
-    h('div', { class: 'card' }, h('h2', {}, 'Numeri ed elenchi'),
+    h('div', { class: 'card' }, h('h2', {}, 'Elenchi'),
       h('div', { class: 'tl' },
-        trow('Copia tutti i telefoni', `${P.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(P), 'Telefoni copiati') }, 'Copia')),
-        trow('Telefoni di chi non ha pagato', `${targets.dapagare.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(targets.dapagare), 'Telefoni copiati') }, 'Copia')),
-        trow('Telefoni senza modulo', `${targets.senzamodulo.length} persone`, h('button', { class: 'btn', onclick: () => copy(phones(targets.senzamodulo), 'Telefoni copiati') }, 'Copia')),
-        trow('Elenco completo in Excel', 'Nome, nascita, telefono, pacchetto, scuola, soldi e modulo', h('button', { class: 'btn pri', onclick: exportAll }, ic('down'), 'Scarica')),
-        trow('Tutti gli elenchi in un file', 'Anagrafica, pullman, pacchetti, minorenni, noleggio', h('button', { class: 'btn', onclick: exportTutto }, ic('down'), 'Scarica')),
-        ...(MODE === 'master' && !SINGLE ? [trow('Widget per la Home', 'Dati live sul telefono', h('a', { class: 'btn', href: '../widget/', target: '_blank', rel: 'noopener' }, 'Apri'))] : []),
-        trow('Elenchi da stampare', 'Pullman, pacchetti, minorenni, noleggio', h('button', { class: 'btn', onclick: () => go('lists') }, 'Apri')))),
+        trow('Copia i telefoni', '', h('div', { class: 'mini-btns' }, h('button', { class: 'btn sm', onclick: () => copy(phones(P), 'Telefoni copiati') }, 'Tutti'), h('button', { class: 'btn sm', onclick: () => copy(phones(targets.dapagare), 'Telefoni copiati') }, 'Non pagato'), h('button', { class: 'btn sm', onclick: () => copy(phones(targets.senzamodulo), 'Telefoni copiati') }, 'Senza modulo'))),
+        trow('Elenco completo', 'Excel', h('button', { class: 'btn pri', onclick: exportAll }, ic('down'), 'Scarica')),
+        trow('Tutti gli elenchi', 'Excel, un foglio per elenco', h('button', { class: 'btn', onclick: exportTutto }, ic('down'), 'Scarica')),
+        ...(MODE === 'master' && !SINGLE ? [trow('Widget per la Home', '', h('a', { class: 'btn', href: '../widget/', target: '_blank', rel: 'noopener' }, 'Apri'))] : []))),
     h('details', { class: 'card fold' }, h('summary', {}, 'Altre impostazioni'),
       h('div', { class: 'frm' }, h('label', {}, 'Posti totali disponibili (solo per te, salvato su questo telefono)'), h('div', { class: 'inline' }, capIn, h('button', { class: 'btn pri', type: 'button', onclick: () => { LS(capKey(), String(Math.max(0, Number(capIn.value) || 0))); flash('Salvato', true, 1500); renderTools(); } }, 'Salva'))),
       h('div', { class: 'tip', style: 'margin-top:14px' }, h('span', {}, h('b', {}, 'Come installare l’app. '), 'iPhone: apri in Safari, tocca Condividi → “Aggiungi alla schermata Home”. Android: menu ⋮ → “Installa app”.'))),
     h('div', { class: 'card' }, h('h2', {}, 'Account'),
       h('div', { class: 'tl' },
         ...(SINGLE || MODE === 'school' ? [] : []),
-        trow('Pagina di prenotazione', 'Quella che vedono gli studenti', h('a', { class: 'btn', href: '../', target: '_blank', rel: 'noopener' }, 'Apri')),
+        trow('Pagina di prenotazione', '', h('a', { class: 'btn', href: '../', target: '_blank', rel: 'noopener' }, 'Apri')),
         trow('Esci', email((saved() || {}).token || ''), h('button', { class: 'btn danger', onclick: showLogin }, 'Esci')))));
 }
 $('#logout-s').addEventListener('click', showLogin);

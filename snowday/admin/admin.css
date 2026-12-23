@@ -390,3 +390,11 @@ details.fold[open]>summary{margin-bottom:8px}
 .mlist .row .rr .pill{min-height:26px;min-width:84px;padding:0 10px;font-size:12px;border-radius:8px}
 /* iPhone: il font Inter sta troppo in alto nei tasti, lo abbasso di poco */
 .btn,.fc,.pill,.lk,.seg button{padding-top:3px!important}
+
+/* Strumenti: pulsanti piccoli affiancati */
+.mini-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mini-btns .btn.sm{min-height:36px;padding:3px 6px 0;font-size:12.5px;white-space:nowrap}
+.trow .t:has(+ .mini-btns){flex:0 0 auto}
+.trow:has(.mini-btns){flex-direction:column;align-items:stretch;gap:8px}
+.trow:has(.mini-btns) .mini-btns{justify-content:flex-start}
+.trow:has(.mini-btns) .mini-btns .btn{flex:1}
