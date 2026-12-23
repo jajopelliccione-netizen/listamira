@@ -33,11 +33,12 @@
   /* sul sito di Astra Events (defaultBrand = astra) la home generale è solo Astra; ogni scuola ha la sua pagina */
   const neutral = ev.defaultBrand === 'astra' && !custom && !(schoolId === 'mirai' && (link || (slugOk && seg === 'mirai')));
   const showMirai = isMirai && !neutral;
+  const pre = []; // immagini da caricare prima di mostrare la pagina (niente "scatti")
   if (custom) { // grafica dedicata alla scuola (img/title-<indirizzo>.webp), se esiste
     const ti = document.querySelector('.title img'), sn0 = document.querySelector('#school-name'), pic = new Image(), file = 'img/title-' + (school.slug || schoolId) + '.webp';
-    pic.onload = () => { ti.src = file; if (sn0) { sn0.hidden = true; sn0.dataset.off = '1'; } }; pic.src = file;
+    pre.push(new Promise((res) => { pic.onload = () => { ti.src = file; if (sn0) { sn0.hidden = true; sn0.dataset.off = '1'; } (ti.decode ? ti.decode() : Promise.resolve()).catch(() => {}).then(res); }; pic.onerror = res; setTimeout(res, 2500); pic.src = file; }));
   }
-  if (neutral) { const ti = document.querySelector('.title img'); if (ti) ti.src = 'img/title-home.webp'; const kk = document.querySelector('.kicker'); if (kk) kk.hidden = true; }
+  if (neutral) { const ti = document.querySelector('.title img'); if (ti) { ti.src = 'img/title-home.webp'; pre.push((ti.decode ? ti.decode() : Promise.resolve()).catch(() => {})); } const kk = document.querySelector('.kicker'); if (kk) kk.hidden = true; }
   const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
     : esterni ? { name: '', phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
     : { name: school.name, phone: school.phone || ev.contactPhone, phoneIntl: school.phoneIntl || ev.contactPhoneIntl, instagram: school.instagram || ev.contactInstagram, handle: school.handle || ev.contactInstagramHandle };
@@ -366,4 +367,8 @@
     io.observe($('.hero .cta-row')); io.observe($('#prenota'));
     $('.hero .cta-row').id = 'cta';
   }
+  /* mostra la pagina solo ora che logo, titolo e scritte sono quelli giusti */
+  await Promise.race([Promise.all(pre), new Promise((r) => setTimeout(r, 2500))]);
+  try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]); } catch { /* */ }
+  requestAnimationFrame(() => document.documentElement.classList.remove('boot'));
 })();
