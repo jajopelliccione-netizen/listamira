@@ -103,7 +103,8 @@ function calcola({ cfg, bookings, schools, master }) {
     }
   }
   t.ultime = t.ultime.sort((a, c) => String(c.quando).localeCompare(String(a.quando))).slice(0, 4);
-  t.scuole = Object.values(per).sort((a, c) => c.n - a.n);
+  const ult = (x) => (String(x.nome).toLowerCase() === 'esterni' ? 1 : 0); // "Esterni" sempre per ultimo
+  t.scuole = Object.values(per).sort((a, c) => ult(a) - ult(c) || c.n - a.n);
   return t;
 }
 
