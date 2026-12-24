@@ -135,6 +135,10 @@ function riga(w, nome, n, max, largh) {
   testo(r, nome, 13, BIANCO); r.addSpacer(); testo(r, n, 13, n ? ORO : DIM, 'num');
   w.addSpacer(3); barra(w, [{ f: max ? n / max : 0, c: ORO }], largh, 4); w.addSpacer(8);
 }
+function breve(n) { // nome scuola più corto: toglie Liceo, ITIS, IISS...
+  const x = String(n || '').replace(/^(Liceo|ITIS|IISS|IIS|ITC|IPSIA|Istituto|Scientifico|Classico|Statale|Tecnico|Professionale)\s+/i, '').replace(/^(Liceo|ITIS|IISS|IIS)\s+/i, '').trim();
+  return (x || n || '').replace(/^./, (c) => c.toUpperCase());
+}
 function fa(iso) { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? m + ' min fa' : m < 1440 ? Math.round(m / 60) + ' h fa' : Math.round(m / 1440) + ' g fa'; }
 
 function anello(perc, dim) { // anello di avanzamento con la percentuale al centro
@@ -181,13 +185,20 @@ function disegna(t, errore) {
   if (errore) { testo(w, '❄ SnowDay', 14, ORO, 'b'); w.addSpacer(6); const e = w.addText(errore); e.font = Font.systemFont(12); e.textColor = new Color('#ffb4c0'); return w; }
   const pct = t.tot ? t.inc / t.tot : 0, da = t.persone - t.pagati, magg = t.persone - t.min;
   const df = new DateFormatter(); df.dateFormat = 'HH:mm';
-  const W = fam === 'small' ? 120 : Math.round(Device.screenSize().width * 0.87 - 28);
+  const W = fam === 'small' ? 134 : Math.round(Device.screenSize().width * 0.87 - 28);
 
-  if (fam === 'small') {
-    testo(w, '❄ SnowDay', 11, ORO, 'b'); w.addSpacer(2);
-    testo(w, t.persone, 46, BIANCO, 'num'); testo(w, t.persone === 1 ? 'persona prenotata' : 'persone prenotate', 11, MUT);
-    w.addSpacer(); barra(w, [{ f: pct, c: VERDE }], W - 8, 5); w.addSpacer(4);
-    testo(w, `${eur(t.inc)} incassati`, 11, VERDE, 'b');
+  if (fam === 'small') { // quadrato piccolo: solo le scuole
+    w.setPadding(12, 12, 8, 12);
+    const hd = w.addStack(); hd.layoutHorizontally(); hd.centerAlignContent(); hd.size = new Size(W - 8, 14);
+    etichetta(hd, 'Scuole'); hd.addSpacer(); testo(hd, t.persone, 11, ORO, 'num');
+    w.addSpacer(5);
+    const MAXR = 7, tutte = t.scuole, vis = tutte.length > MAXR ? tutte.slice(0, MAXR - 1) : tutte;
+    vis.forEach((s2) => {
+      const r = w.addStack(); r.layoutHorizontally(); r.centerAlignContent(); r.size = new Size(W - 8, 17);
+      const nm = r.addStack(); nm.size = new Size(W - 8 - 30, 0); testo(nm, breve(s2.nome), 11.5, BIANCO);
+      r.addSpacer(); testo(r, s2.n, 12.5, s2.n ? ORO : DIM, 'num', 'r');
+    });
+    if (tutte.length > MAXR) { const resto = tutte.slice(MAXR - 1); testo(w, `+ ${resto.length} altre · ${resto.reduce((a2, x) => a2 + x.n, 0)}`, 10.5, DIM); }
     return w;
   }
 
@@ -213,7 +224,7 @@ function disegna(t, errore) {
   }
 
   // GRANDE: tante schede ordinate
-  const hero = scheda(w, W, 86, 22); hero.layoutHorizontally(); hero.centerAlignContent(); hero.setPadding(0, 16, 0, 14);
+  const hero = scheda(w, W, 82, 22); hero.layoutHorizontally(); hero.centerAlignContent(); hero.setPadding(0, 16, 0, 14);
   const hl = hero.addStack(); hl.layoutVertically();
   etichetta(hl, 'Persone prenotate'); hl.addSpacer(1);
   testo(hl, t.persone, 40, BIANCO, 'num'); hl.addSpacer(1);
@@ -230,14 +241,28 @@ function disegna(t, errore) {
   tessera(g2, tw, th, da, 'da pagare', da ? ROSA : VERDE); g2.addSpacer(8); tessera(g2, tw, th, t.senzaMod, 'senza modulo', t.senzaMod ? ROSA : VERDE);
   w.addSpacer(8);
 
-  const sc = scheda(w, W, 0, 20); sc.layoutVertically(); sc.setPadding(10, 14, 10, 14);
-  const ht = sc.addStack(); ht.layoutHorizontally(); ht.centerAlignContent(); ht.size = new Size(W - 28, 14);
-  etichetta(ht, 'Scuole'); ht.addSpacer();
-  const pk = Object.keys(t.pk).sort();
-  pk.forEach((k, i) => { if (i) ht.addSpacer(8); testo(ht, k, 10, COL_PK[k] || MUT, 'num'); ht.addSpacer(3); testo(ht, t.pk[k], 10, BIANCO, 'b'); });
-  sc.addSpacer(5);
-  t.scuole.slice(0, 4).forEach((s) => { rigaScuola(sc, s.nome, s.n, maxS, W - 28); sc.addSpacer(2); });
-  sc.addSpacer();
+  const hw = Math.round((W - 8) / 2);
+  const row2 = w.addStack(); row2.layoutHorizontally();
+  const cp = scheda(row2, hw, 0, 20); cp.layoutVertically(); cp.setPadding(10, 14, 10, 12);
+  etichetta(cp, 'Pacchetti'); cp.addSpacer(6);
+  const pk = Object.keys(t.pk).sort(), tp = pk.reduce((x, k) => x + t.pk[k], 0) || 1;
+  pk.forEach((k) => {
+    const r = cp.addStack(); r.layoutHorizontally(); r.centerAlignContent();
+    const d = r.addStack(); d.size = new Size(8, 8); d.cornerRadius = 4; d.backgroundColor = new Color(COL_PK[k] || MUT); r.addSpacer(7);
+    testo(r, 'Pacchetto ' + k, 12, BIANCO); r.addSpacer(); testo(r, t.pk[k], 14, COL_PK[k] || MUT, 'num', 'r');
+    cp.addSpacer(3);
+  });
+  cp.addSpacer();
+  row2.addSpacer(8);
+  const cu = scheda(row2, hw, 0, 20); cu.layoutVertically(); cu.setPadding(10, 12, 10, 14);
+  etichetta(cu, 'Ultime'); cu.addSpacer(6);
+  (t.ultime.length ? t.ultime.slice(0, 3) : []).forEach((u) => {
+    const r = cu.addStack(); r.layoutHorizontally(); r.centerAlignContent();
+    const nm = r.addStack(); nm.size = new Size(Math.round(hw * 0.5), 0); testo(nm, u.nome, 11.5, BIANCO);
+    r.addSpacer(); testo(r, u.quando ? fa(u.quando).replace(' fa', '') : '', 10.5, DIM, 'b', 'r');
+    cu.addSpacer(4);
+  });
+  cu.addSpacer();
   return w;
 }
 
