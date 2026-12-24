@@ -41,7 +41,7 @@
   if (neutral) { const ti = document.querySelector('.title img'); if (ti) { ti.src = 'img/title-home.webp'; pre.push((ti.decode ? ti.decode() : Promise.resolve()).catch(() => {})); } const kk = document.querySelector('.kicker'); if (kk) kk.hidden = true; }
   const SC = isMirai ? { name: ev.school, phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
     : esterni ? { name: '', phone: ev.contactPhone, phoneIntl: ev.contactPhoneIntl, instagram: ev.contactInstagram, handle: ev.contactInstagramHandle }
-    : { name: school.name, phone: school.phone || ev.contactPhone, phoneIntl: school.phoneIntl || ev.contactPhoneIntl, instagram: school.instagram || ev.contactInstagram, handle: school.handle || ev.contactInstagramHandle };
+    : { name: school.name, phone: school.phone || '', phoneIntl: school.phoneIntl || '', instagram: '', handle: '' }; // le scuole: mai il numero di Astra o Mirai
   const remaining = link && why === 'ok' ? link.max - link.used : 0;
   const locked = why !== 'ok';
   const MAX = Math.max(1, Math.min(ev.maxPeople, remaining || ev.maxPeople));
@@ -69,10 +69,11 @@
     const intl = (t) => { const d = String(t).replace(/\D/g, ''); return d.startsWith('39') && d.length > 10 ? d : '39' + d; };
     const parse = (t) => { const str = String(t), m = str.match(/\+?\d[\d\s.\-]{6,}\d/); const num = (m ? m[0] : str).replace(/\s+/g, ' ').trim(); const label = m ? (str.slice(0, m.index) + ' ' + str.slice(m.index + m[0].length)).replace(/[,;:–\-\s]+$/g, '').replace(/^[,;:–\-\s]+/g, '').trim() : ''; return { label, num, intl: intl(num) }; };
     const raw = Array.isArray(school.phones) && school.phones.length ? school.phones.flatMap((x) => String(x).split(/[;\n]|,(?=\s*[A-Za-zÀ-ÿ+\d])/)).map((x) => x.trim()).filter(Boolean) : [];
-    const list = (raw.length ? raw.map(parse) : [{ label: '', num: SC.phone, intl: SC.phoneIntl }]).filter((x) => x.num);
+    const list = (raw.length ? raw.map(parse) : school.phone ? [{ label: '', num: school.phone, intl: school.phoneIntl || intl(school.phone) }] : []).filter((x) => x.num); // senza numeri della scuola, niente numeri di Astra/Mirai
     const gp = $('#gate-tel').closest('p'), gb = document.querySelector('#gate .gate-btns');
+    if (!list.length) { gp.replaceChildren('Se vuoi partecipare scrivi ai rappresentanti di istituto.'); gb.replaceChildren(); } else {
     gp.replaceChildren('Per prenotare scrivi o chiama:', ...list.map((x) => h('div', { style: 'margin-top:6px' }, x.label ? x.label + ' · ' : '', h('b', {}, h('a', { href: 'tel:+' + x.intl }, x.num)))));
-    gb.replaceChildren(...list.map((x, i) => h('a', { class: 'btn ' + (i ? 'btn-line' : 'btn-gold'), href: 'https://wa.me/' + x.intl, target: '_blank', rel: 'noopener' }, list.length > 1 ? 'WhatsApp · ' + (x.label || x.num) : 'Scrivici su WhatsApp')));
+    gb.replaceChildren(...list.map((x, i) => h('a', { class: 'btn ' + (i ? 'btn-line' : 'btn-gold'), href: 'https://wa.me/' + x.intl, target: '_blank', rel: 'noopener' }, list.length > 1 ? 'WhatsApp · ' + (x.label || x.num) : 'Scrivici su WhatsApp'))); }
   }
   if (!showMirai) { const lm = $('#lg-mirai'); if (lm) lm.hidden = true; $('#foot-mirai').hidden = true; $('#foot-logo').src = 'img/astra.png'; $('#foot-logo').style.cssText = 'width:auto;height:34px'; }
   if (neutral || !SC.name) { $('#school-name').hidden = true; $('#foot-collab').hidden = true; }
