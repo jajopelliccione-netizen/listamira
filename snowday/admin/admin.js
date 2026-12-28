@@ -146,6 +146,7 @@ async function load(manual) {
       try { // senza le nuove regole Firestore le scuole non sono ancora attive: il pannello funziona come prima
         const accs = await api((t) => SD.access.list(cfg, t)); // solo l'admin Mirai può leggerlo
         access = Object.fromEntries(accs.map((a) => [a.id, a.admins || []]));
+        if (!access.esterni) { await api((t) => SD.access.create(cfg, { admins: [] }, { id: 'esterni', token: t })); access.esterni = []; } // accesso per chi gestisce solo gli esterni
         schools = (await api((t) => SD.schools.list(cfg, t))).sort((a, c) => (a.id === 'mirai' ? -1 : c.id === 'mirai' ? 1 : a.name.localeCompare(c.name, 'it')));
         if (!schools.some((x) => x.id === 'mirai')) {
           await api((t) => SD.schools.create(cfg, MIRAI, { id: 'mirai', token: t }));
@@ -163,7 +164,7 @@ async function load(manual) {
       const ids = mine.map((x) => x.id);
       if (!ids.length) { noAccess = true; schools = []; ALLB = []; ALLL = []; }
       else {
-        schools = (await Promise.all(ids.map((id) => SD.schools.get(cfg, id)))).filter(Boolean);
+        schools = (await Promise.all(ids.map((id) => (id === 'esterni' ? { id: 'esterni', name: 'Esterni', virtual: true } : SD.schools.get(cfg, id))))).filter(Boolean);
         ALLB = (await Promise.all(ids.map((id) => api((t) => SD.where(cfg, SD.COL, 'school', 'EQUAL', id, t))))).flat().filter((d) => Array.isArray(d.people)).sort((a, c) => c.createTime.localeCompare(a.createTime));
         try { ALLL = (await Promise.all(ids.map((id) => api((t) => SD.where(cfg, 'snowday_links', 'school', 'EQUAL', id, t))))).flat(); linksErr = ''; } catch (e) { if (e.message === 'auth') throw e; ALLL = []; linksErr = e.message; }
         if (!ids.includes(ui.school) || ui.school === 'all') ui.school = ids[0];
@@ -482,7 +483,7 @@ function renderSchools() {
       h('div', { class: 'frm' }, em, h('div', { class: 'inline' }, pw, h('button', { class: 'btn pri', type: 'button', onclick: () => addAdmin(x.id, em.value, pw.value) }, 'Crea accesso')),
         h('small', { class: 'mut' }, 'Crea un account con questa password (puoi cambiarla) e lo collega alla scuola. Poi mandagli i dati.')),
       cred ? h('div', { class: 'cred' }, h('b', {}, 'Dati da mandare al rappresentante'), h('pre', {}, msg), h('div', { class: 'lk-act' }, h('button', { class: 'btn sm pri', type: 'button', onclick: () => copy(msg, 'Dati copiati') }, 'Copia'), h('a', { class: 'btn sm', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(msg) }, ic('chat'), 'WhatsApp'))) : null,
-      h('details', { class: 'sch-edit' }, h('summary', {}, 'Modifica nome e contatti'),
+      x.virtual ? null : h('details', { class: 'sch-edit' }, h('summary', {}, 'Modifica nome e contatti'),
         h('div', { class: 'frm' }, nName, nPh, PATHL() ? ePg.row : null, PATHL() ? eAd : null, h('button', { class: 'btn sm', type: 'button', onclick: async () => {
           const newAd = slug(eAd.value.trim()) || x.id;
           if (PATHL() && schools.some((y) => y.id !== x.id && (y.id === newAd || y.slug === newAd))) return flash('L’indirizzo “' + newAd + '” è già usato da un’altra scuola.');
@@ -495,7 +496,7 @@ function renderSchools() {
   $('#v-schools').replaceChildren(...[
     schoolsErr ? h('div', { class: 'msg err' }, 'Le scuole non sono ancora attive: servono le nuove regole del database (Firebase → Firestore → Regole). Dettaglio: ' + schoolsErr) : null,
     newForm,
-    ...(schoolsErr ? [] : schools.map(card))].filter(Boolean));
+    ...(schoolsErr ? [] : [...schools.map(card), card({ id: 'esterni', name: 'Esterni', virtual: true })])].filter(Boolean));
 }
 
 /* ---------- LISTE ---------- */
